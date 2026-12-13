@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知萃-小红书AI知识萃取与溯源平台</title>
+<script src="/webui/vendor/marked.min.js"></script>
+<link rel="stylesheet" href="/webui/collaboration.css?v=1">
+<script src="/webui/collaboration.js?v=1"></script>
+<link rel="stylesheet" href="/webui/community.css?v=2">
+<script src="/webui/community.js?v=2"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%);
+    background-attachment:fixed;
+    color:#334155;min-height:100vh;line-height:1.6;
+  }
+  body::before{
+    content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+    background: repeating-linear-gradient(
+      45deg, transparent, transparent 40px,
+      rgba(148,163,184,0.04) 40px, rgba(148,163,184,0.04) 42px
+    ),
+    repeating-linear-gradient(
+      -45deg, transparent, transparent 40px,
+      rgba(148,163,184,0.04) 40px, rgba(148,163,184,0.04) 42px
+    );
+    pointer-events:none;z-index:0;
+  }
+
+  nav{
+    display:flex;gap:4px;padding:10px 20px;
+    background:rgba(255,255,255,0.85);backdrop-filter:blur(12px);
+    border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:100;
+  }
+  nav button{
+    padding:10px 20px;background:none;border:1px solid transparent;
+    border-radius:8px;color:#64748b;font-size:13.5px;font-weight:500;
+    cursor:pointer;transition:all .2s;letter-spacing:.01em;
+  }
+  nav button:hover{color:#334155;background:rgba(100,116,139,0.06)}
+  nav button.active{
+    color:#2563eb;background:rgba(37,99,235,0.06);
+    border-color:rgba(37,99,235,0.15);
+  }
+
+  .tab{display:none;padding:28px 24px;max-width:1000px;margin:0 auto;position:relative;z-index:1}
+  .tab.active{display:block}
+  h2{font-size:20px;font-weight:600;margin-bottom:20px;color:#1e293b}
+  h3{font-size:15px;font-weight:600;margin:24px 0 12px;color:#334155}
+
+  input,textarea,button{
+    padding:10px 16px;border:1px solid #cbd5e1;border-radius:8px;
+    background:#fff;color:#334155;font-size:14px;font-family:inherit;
+    transition:all .15s;
+  }
+  input:focus,textarea:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,0.1)}
+  input::placeholder{color:#94a3b8}
+  select{padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-size:13px;font-family:inherit;cursor:pointer;width:155px;flex-shrink:0}
+  select:focus{outline:none;border-color:#2563eb}
+  button{
+    cursor:pointer;background:#2563eb;border-color:#2563eb;
+    font-weight:600;color:#fff;letter-spacing:.01em;
+  }
+  button:hover{background:#3b82f6}
+  button:active{transform:scale(.98)}
+  button.secondary{background:#f1f5f9;border-color:#cbd5e1;color:#475569}
+  button.secondary:hover{background:#e2e8f0}
+
+  .row{display:flex;gap:10px;margin-bottom:20px;align-items:center;flex-wrap:nowrap}
+  .row input{flex:1}
+  .row input[type="number"]{flex:0;width:72px;text-align:center}
+
+  /* ── Home split layout ── */
+  .home-split{display:flex;gap:32px;align-items:flex-start}
+  .home-intro{flex:0.8;min-width:0}
+  .home-intro .intro-card{
+    background:rgba(255,255,255,0.7);border:1px solid #e2e8f0;
+    border-radius:12px;padding:24px 28px;backdrop-filter:blur(8px);
+  }
+  .home-intro h1{font-size:22px;color:#1e293b;margin-bottom:12px}
+  .home-intro p{color:#64748b;font-size:14px;line-height:1.75;margin-bottom:8px}
+  .home-intro .features{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .home-intro .feat-tag{
+    background:rgba(37,99,235,0.06);color:#2563eb;
+    padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;
+  }
+  .home-func{flex:1.2;min-width:0}
+  .func-block{
+    background:rgba(255,255,255,0.7);border:1px solid #e2e8f0;
+    border-radius:12px;padding:20px 24px;margin-bottom:16px;
+    backdrop-filter:blur(8px);
+  }
+
+  /* ── Cards ── */
+  .result{margin-top:20px}
+  .card{
+    background:rgba(255,255,255,0.7);border:1px solid #e2e8f0;
+    border-radius:10px;padding:14px 18px;margin-bottom:10px;
+    transition:border-color .15s;backdrop-filter:blur(8px);
+  }
+  .card:hover{border-color:#94a3b8}
+  .card h4{font-size:14px;font-weight:600;color:#16a34a;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .card p{font-size:13px;color:#475569;line-height:1.55}
+  .card .meta{font-size:11.5px;color:#94a3b8;margin-top:6px}
+  .card a{color:#2563eb;text-decoration:none}
+  .card a:hover{text-decoration:underline}
+
+  .score{
+    display:inline-flex;align-items:center;
+    background:rgba(202,138,4,0.1);color:#a16207;
+    padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600;
+  }
+  .method-tag{
+    display:inline-flex;align-items:center;
+    padding:2px 8px;border-radius:4px;font-size:10px;font-weight:500;
+    background:rgba(37,99,235,0.08);color:#2563eb;
+  }
+
+  /* ── QA ── */
+  .answer-box{
+    background:rgba(255,255,255,0.7);border:1px solid #e2e8f0;
+    border-radius:10px;padding:20px 22px;line-height:1.75;font-size:14px;
+    backdrop-filter:blur(8px);
+  }
+  .answer-box h1,.answer-box h2,.answer-box h3{color:#1e293b;margin:16px 0 8px}
+  .answer-box h1{font-size:18px}.answer-box h2{font-size:16px}.answer-box h3{font-size:14px}
+  .answer-box p{margin:6px 0}
+  .answer-box ul,.answer-box ol{padding-left:20px;margin:6px 0}
+  .answer-box strong{color:#1e293b}
+  .answer-box code{background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px}
+  .answer-box blockquote{border-left:3px solid #2563eb;padding-left:12px;color:#64748b;margin:8px 0}
+  .answer-box a{color:#2563eb}
+  .sources{
+    margin-top:14px;font-size:12px;color:#64748b;
+    background:rgba(37,99,235,0.03);border:1px solid #e2e8f0;
+    border-radius:8px;padding:12px 16px;
+  }
+
+  /* ── Image grid ── */
+  .img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+  .img-card{
+    background:rgba(255,255,255,0.7);border:1px solid #e2e8f0;
+    border-radius:10px;overflow:hidden;transition:all .2s;cursor:pointer;
+    backdrop-filter:blur(8px);
+  }
+  .img-card:hover{border-color:#2563eb;transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.08)}
+  .img-card img{width:100%;height:150px;object-fit:cover;display:block}
+  .img-card .info{padding:12px 14px}
+  .img-card .info h4{font-size:13px;font-weight:600;color:#16a34a;margin-bottom:4px}
+  .img-card .info p{color:#64748b;font-size:11px}
+
+  /* ── Lightbox ── */
+  .lightbox{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.92);z-index:200;justify-content:center;align-items:center;cursor:pointer}
+  .lightbox.show{display:flex}
+  .lightbox img{max-width:92vw;max-height:92vh;border-radius:8px}
+  .lightbox .close{position:absolute;top:16px;right:24px;color:#cbd5e1;font-size:32px;cursor:pointer}
+  .lightbox .close:hover{color:#fff}
+
+  /* ── Doc viewer ── */
+  .doc-viewer{display:none}
+  .doc-viewer.show{display:block}
+  .doc-back{color:#2563eb;cursor:pointer;font-size:13px;margin-bottom:14px;display:inline-block}
+  .doc-back:hover{color:#1d4ed8}
+  .doc-body{line-height:1.75;font-size:14px}
+  .doc-body h1,.doc-body h2,.doc-body h3{color:#1e293b;margin:16px 0 8px}
+  .doc-body h1{font-size:18px}.doc-body h2{font-size:15px}.doc-body h3{font-size:14px}
+  .doc-body p{margin:6px 0}.doc-body ul,.doc-body ol{padding-left:20px}
+  .doc-body strong{color:#1e293b}.doc-body a{color:#2563eb}
+
+  /* ── States ── */
+  .loading{color:#a16207;text-align:center;padding:32px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .loading::before{content:'';width:18px;height:18px;border:2px solid #e2e8f0;border-top-color:#a16207;border-radius:50%;animation:spin .6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .error{color:#dc2626;background:rgba(220,38,38,0.04);border:1px solid rgba(220,38,38,0.15);border-radius:10px;padding:14px 18px}
+
+  #pipeline-log{
+    background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;
+    padding:14px 18px;font-family:"Cascadia Code","Consolas",monospace;
+    font-size:12px;color:#16a34a;max-height:280px;overflow-y:auto;
+    white-space:pre-wrap;margin-top:10px;line-height:1.6;
+  }
+
+  /* ── Trace ── */
+  .trace-toggle{font-size:12px;color:#2563eb;cursor:pointer;margin-top:12px;display:inline-block}
+  .trace-toggle:hover{text-decoration:underline}
+  .trace-panel{display:none;margin-top:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;font-size:12px;font-family:"Cascadia Code","Consolas",monospace}
+  .trace-panel.show{display:block}
+  .trace-panel .step{display:flex;align-items:center;gap:10px;padding:4px 0;color:#475569}
+  .trace-panel .step .step-name{font-weight:600;min-width:70px;color:#1e293b}
+  .trace-panel .step.sub-step .step-name{padding-left:12px;font-weight:500}
+  .trace-panel .step .step-bar{flex:1;height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden}
+  .trace-panel .step .step-fill{height:100%;background:#2563eb;border-radius:3px}
+  .trace-panel .step .step-time{min-width:60px;text-align:right;color:#64748b}
+  .trace-total{padding-top:6px;border-top:1px solid #e2e8f0;margin-top:4px;color:#1e293b;font-weight:600}
+
+  #tab-graph{padding:0;max-width:none}
+  #graphFrame{width:100%;height:calc(100vh - 52px);border:none}
+
+  @media(max-width:768px){.home-split{flex-direction:column}}
+
+  .pipeline-help{font-size:12px;color:#64748b;margin-bottom:14px}
+  .pipeline-row{flex-wrap:wrap}
+  .pipeline-row #pipeline-kw{min-width:140px;width:140px}
+  .pipeline-row #pipeline-cnt{flex:0 0 64px;width:64px}
+  #pipeline-button{white-space:nowrap;flex:1 0 140px}
+  button:disabled{opacity:.6;cursor:wait}
+  #pipeline-status{font-size:14px;font-weight:600;margin:10px 0}
+  #pipeline-progress{width:100%;height:8px;accent-color:#2563eb}
+  #pipeline-steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  .pipeline-step{font-size:11px;color:#94a3b8;background:#f1f5f9;border-radius:5px;padding:4px 8px}
+  .pipeline-step.done{background:#dcfce7;color:#15803d}
+  .pipeline-step.current{background:#dbeafe;color:#1d4ed8;font-weight:600}
+  #pipeline-summary{font-size:12px;margin:12px 0;color:#475569}
+  .pipeline-warning{color:#b45309;font-size:12px;overflow-wrap:anywhere}
+  #pipeline-warnings p{margin:8px 0}
+  .pipeline-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:12px}
+  .pipeline-actions button{padding:6px 10px;font-size:12px}
+  .pipeline-card h4{display:block;color:#1e293b;overflow-wrap:anywhere}
+  #pipeline-panel details{margin-top:14px;font-size:12px;color:#64748b}
+  #pipeline-log{font-size:11px;color:#475569;overflow-wrap:anywhere;max-height:200px}
+  @media(max-width:720px){.home-split{flex-direction:column}.home-intro,.home-func{width:100%}.row{flex-wrap:wrap}.row input{min-width:120px}}
+
+  .pipeline-select-label{display:flex;gap:8px;align-items:center;font-size:12px;color:#2563eb;margin-bottom:10px;cursor:pointer}
+  .pipeline-select{width:16px;height:16px;accent-color:#2563eb}
+  .pipeline-cover{max-height:170px;max-width:100%;border-radius:6px;margin-top:8px;object-fit:contain}
+  #pipeline-confirm-bar{margin:14px 0;padding:12px;background:#eff6ff;border-radius:8px}
+  #pipeline-confirm{width:100%}
+
+  .login-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .login-heading h3{margin:0}
+  #login-badge{font-size:11px;border-radius:20px;padding:3px 10px;background:#f1f5f9;color:#64748b}
+  #login-badge[data-state="logged_in"]{background:#dcfce7;color:#15803d}
+  #login-badge[data-state="checking"],#login-badge[data-state="logging_in"]{background:#dbeafe;color:#1d4ed8}
+  #login-badge[data-state="login_required"],#login-badge[data-state="verification_required"],#login-badge[data-state="profile_in_use"]{background:#fef3c7;color:#92400e}
+  #login-badge[data-state="error"]{background:#fee2e2;color:#b91c1c}
+  #login-message{font-size:13px;color:#475569;overflow-wrap:anywhere}
+  #login-checked{font-size:11px;color:#94a3b8;margin-top:8px}
+  .login-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .login-actions button{font-size:12px;padding:8px 12px}
+  #login-panel details{font-size:12px;color:#64748b;margin-top:12px;overflow-wrap:anywhere}
+  #login-panel details p{margin-top:8px;font-size:12px}
+
+
+  nav{flex-wrap:wrap}
+  .kb-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .kb-top h2{margin:0}
+  #kb-stats,.kb-notice{font-size:13px;color:#64748b}
+  #kb-message{margin-bottom:14px;overflow-wrap:anywhere}
+  .kb-toolbar,.kb-actions,.kb-pages{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .kb-toolbar label{display:flex;gap:8px;align-items:center;font-size:13px}
+  .kb-select,#kb-select-all{width:17px;height:17px;flex-shrink:0;accent-color:#2563eb}
+  .kb-card-heading{display:flex;align-items:flex-start;gap:12px}
+  .kb-card-heading h3{margin:0;overflow-wrap:anywhere}
+  .kb-card .meta{margin:8px 0}
+  .kb-actions button{font-size:12px;padding:6px 12px}
+  .kb-actions a{font-size:12px}
+  .kb-pages{justify-content:center;font-size:12px;color:#64748b}
+  .kb-empty{text-align:center;color:#64748b;padding:40px 12px}
+  button.danger{background:#fff;color:#b91c1c;border-color:#fecaca}
+  button.danger:hover{background:#fef2f2}
+  .kb-dialog{border:1px solid #e2e8f0;border-radius:12px;padding:24px;width:min(760px,calc(100vw - 32px));max-height:90vh;margin:auto;color:#334155;background:#fff}
+  .kb-dialog::backdrop{background:rgba(15,23,42,.5)}
+  .kb-dialog h2{font-size:18px;margin-bottom:12px;overflow-wrap:anywhere}
+  .kb-dialog label{display:block;font-size:13px;margin:14px 0 6px}
+  .kb-dialog input,.kb-dialog textarea{width:100%}
+  #kb-edit-body{min-height:280px;resize:vertical;line-height:1.7;font-size:13px}
+  .kb-dialog-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  #kb-edit-error,#kb-clear-error{font-size:12px;color:#b45309;margin-top:12px;overflow-wrap:anywhere}
+  #kb-read-body{line-height:1.8;font-size:14px;overflow-wrap:anywhere}
+  #kb-read-body img{max-width:100%;height:auto;border-radius:8px}
+  #kb-read-body pre{white-space:pre-wrap}
+  #kb-read-body ul,#kb-read-body ol{padding-left:24px}
+  #kb-read-body h1{font-size:21px}#kb-read-body h2{font-size:17px;margin-top:20px}#kb-read-body h3{margin-top:16px}
+
+.task-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.task-heading h3{margin:0;overflow-wrap:anywhere}.task-card p{overflow-wrap:anywhere}.task-card .meta{margin:10px 0}
+.task-badge{padding:3px 10px;border-radius:20px;font-size:12px;background:#f1f5f9;color:#475569}
+.task-badge[data-status="failed"]{background:#fee2e2;color:#b91c1c}
+.task-badge[data-status="completed"]{background:#dcfce7;color:#15803d}
+.task-badge[data-status="running"],.task-badge[data-status="queued"]{background:#dbeafe;color:#1d4ed8}
+.task-badge[data-status="awaiting_confirmation"],.task-badge[data-status="partial"],.task-badge[data-status="cancelling"]{background:#fef3c7;color:#92400e}
+#tasks-message{margin:16px 0;font-size:13px;color:#64748b}#task-detail-summary,#task-detail-error{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:12px 0}
+#task-detail-log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;padding:12px;background:#f8fafc;font-size:12px;line-height:1.8}
+@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 12px}nav button{padding:8px 4px;font-size:12px;white-space:nowrap}#tab-tasks .row{flex-wrap:wrap}#tasks-query{min-width:100%}}
+
+#kb-comparison{width:min(1440px,calc(100vw - 32px));max-height:94vh}
+#kb-compare-columns{display:grid;grid-template-columns:repeat(var(--compare-count,2),minmax(0,1fr));gap:14px}
+.kb-compare-column{min-width:0;border:1px solid #e2e8f0;border-radius:10px;padding:14px;background:#fafcff}
+.kb-compare-column h3{margin:0 0 12px;overflow-wrap:anywhere;font-size:15px}
+.kb-compare-column dl{font-size:12px;overflow-wrap:anywhere;height:230px;overflow:auto}
+.kb-compare-column dt{color:#64748b;margin-top:7px}.kb-compare-column dd{white-space:pre-wrap}
+.kb-compare-measure{font-size:11px;color:#92400e;min-height:44px;margin:12px 0}
+.kb-compare-body{max-height:48vh;overflow:auto;overflow-wrap:anywhere;font-size:12px;line-height:1.8;border-top:1px solid #e2e8f0;padding-top:10px}
+.kb-compare-body img{max-width:100%;height:auto}.kb-compare-body pre{white-space:pre-wrap}.kb-compare-body ul,.kb-compare-body ol{padding-left:20px}
+.kb-diff-line{display:flex;gap:8px;white-space:pre-wrap;min-height:22px;padding:0 4px;font-family:Consolas,monospace}
+.kb-diff-line.changed{background:#fef3c7}.kb-line-number{flex:0 0 30px;text-align:right;color:#94a3b8;user-select:none}
+.kb-diff-line>span:last-child{min-width:0;flex:1}
+#kb-export-format{width:100%;margin-bottom:12px}#kb-export-images,#kb-differences{width:auto;accent-color:#2563eb}
+#kb-export-description{margin-top:14px}#kb-export-error{font-size:13px;overflow-wrap:anywhere}
+@media(max-width:800px){#kb-compare-columns{grid-template-columns:1fr}.kb-compare-column dl{height:auto;max-height:230px}.kb-compare-body{max-height:45vh}}
+
+#kb-export-images-label[hidden]{display:none}
+</style>
+<link rel="stylesheet" href="/webui/workspace.css">
+<link rel="stylesheet" href="/webui/research.css?v=1">
+<link rel="stylesheet" href="/webui/evidence_checks.css?v=1">
+<link rel="stylesheet" href="/webui/qa_sources.css?v=1">
+<link rel="stylesheet" href="/webui/image_sources.css?v=1">
+<link rel="stylesheet" href="/webui/local_import.css?v=1">
+<link rel="stylesheet" href="/webui/brand_refresh.css?v=1">
+<link rel="stylesheet" href="/webui/qr_login.css?v=1">
+<link rel="stylesheet" href="/webui/ai_studio.css?v=2">
+<link rel="stylesheet" href="/webui/learning_cards.css?v=1">
+<link rel="stylesheet" href="/webui/growth_tools.css?v=1">
+<link rel="stylesheet" href="/webui/evaluation_ui.css?v=1">
+<link rel="stylesheet" href="/webui/navigation.css?v=2">
+<link rel="stylesheet" href="/webui/favorites_sync.css?v=1">
+</head>
+<body class="auth-pending">
+
+<header class="app-header"><a class="app-brand" href="/" aria-label="知萃-小红书AI知识萃取与溯源平台首页"><span class="brand-mark" aria-hidden="true">萃</span><span class="brand-copy"><span class="brand-title">知萃-小红书AI知识萃取与溯源平台</span><span class="brand-caption">发现 · 萃取 · 研究 · 溯源</span></span></a>
+<span class="header-workspace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="12" rx="2"/><path d="M8 21h8m-4-6v6m-4-12h8"/></svg>本地知识工作台</span>
+<nav aria-label="主要导航">
+<button type="button" data-tab="home" class="active" aria-current="page" onclick="switchTab('home')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>主页</button>
+<button type="button" data-tab="tasks" onclick="switchTab('tasks')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m8 12 1 1 2-2m2 1h3m-8 5h8"/></svg></span>采集任务</button>
+<button type="button" data-tab="kb" onclick="switchTab('kb')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13a2 2 0 0 1 2 2v16H6a3 3 0 0 1 0-6h13M4 3v15m4-11h7m-7 4h5"/></svg></span>知识库管理</button>
+<button type="button" data-tab="research" onclick="switchTab('research')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8m-8 4h5"/></svg></span>专题研究</button>
+<button type="button" data-tab="qa" onclick="switchTab('qa')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8 8H6l-4 3 2-6a8 8 0 0 1-1-5 8 8 0 0 1 8-8h2a8 8 0 0 1 8 8zM8 11h8m-8 4h5"/></svg></span>RAG问答</button>
+<button type="button" data-tab="verification" onclick="switchTab('verification')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6"/></svg></span>证据核验</button>
+<button type="button" data-tab="graph" onclick="switchTab('graph')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4" cy="5" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="5" cy="20" r="2"/><circle cx="20" cy="20" r="2"/><path d="m6 7 4 3m4 0 4-3M7 18l3-4m4 0 4 4"/></svg></span>知识图谱</button>
+<button type="button" data-tab="images" onclick="switchTab('images')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg></span>文搜图</button>
+</nav></header>
+
+<!-- Tab: Home -->
+<div id="tab-home" class="tab active">
+  <header class="workspace-heading">
+    <div><p class="eyebrow">知萃 · 个人与团队知识工作台</p><h1>把收藏，变成<br>真正用得上的知识。</h1><p class="workspace-subtitle">发现好资料，用 AI 整理、研究与练习。<br>每一个答案，都能回到原文。</p></div>
+    <div class="workspace-flow" aria-label="知识处理流程"><span><b>01</b> 发现笔记</span><span><b>02</b> 萃取入库</span><span><b>03</b> 研究问答</span><span><b>04</b> 原文溯源</span></div>
+  </header>
+  <div class="home-split">
+    <div class="home-intro">
+      <section id="favorites-sync" class="func-block" aria-labelledby="favorites-title" hidden>
+        <div class="section-heading"><div class="section-icon xhs-icon" aria-hidden="true">☆</div><div><h2 id="favorites-title">小红书收藏同步</h2></div><span class="local-pill">确认后入库</span></div>
+        <p class="section-description">用同一个小红书账号在手机上收藏笔记。知萃运行时每 5 分钟检查，勾选确认后再整理入库。</p>
+        <div class="kb-actions favorites-actions">
+          <button id="favorites-toggle" type="button" disabled>开启自动同步</button>
+          <button id="favorites-now" type="button" class="secondary" disabled>立即同步</button>
+        </div>
+        <p id="favorites-status" role="status">正在读取收藏同步状态…</p>
+        <div id="favorites-job" class="favorites-job" hidden>
+          <p id="favorites-job-status" role="status"></p>
+          <button id="favorites-job-details" type="button" class="secondary">查看入库任务</button>
+        </div>
+        <h3 id="favorites-pending">待确认收藏</h3>
+        <ul id="favorites-list" aria-labelledby="favorites-pending"></ul>
+        <p id="favorites-empty">还没有待确认的笔记。</p>
+        <div class="favorites-review" id="favorites-review" hidden>
+          <button id="favorites-confirm" type="button" disabled>确认入库</button>
+          <div class="kb-actions" id="favorites-pagination" hidden>
+            <button id="favorites-prev" type="button" class="secondary">上一页</button>
+            <span id="favorites-page"></span>
+            <button id="favorites-next" type="button" class="secondary">下一页</button>
+          </div>
+        </div>
+      </section>
+      <section class="func-block collection-block" aria-labelledby="collection-title">
+        <div class="section-heading"><div class="section-icon xhs-icon">小</div><div><p class="eyebrow">发现与采集</p><h2 id="collection-title">搜索小红书</h2></div><span class="local-pill">确认后入库</span></div>
+        <p class="section-description">先看看有哪些笔记，再选择值得留下的内容。</p>
+        <form class="collection-form" onsubmit="event.preventDefault();doPipeline()">
+          <label class="keyword-field" for="pipeline-kw">想了解什么？<input id="pipeline-kw" placeholder="例如：Python 学习、旅行攻略" autocomplete="off"></label>
+          <label class="count-field" for="pipeline-cnt">搜索篇数<input id="pipeline-cnt" type="number" value="3" min="1" max="10"></label>
+          <button id="pipeline-button" type="submit">搜索小红书</button>
+        </form>
+        <div class="search-suggestions"><span>试试搜索</span><button type="button" onclick="setCollectionKeyword('Python 学习')">Python 学习</button><button type="button" onclick="setCollectionKeyword('旅行攻略')">旅行攻略</button><button type="button" onclick="setCollectionKeyword('面试经验')">面试经验</button></div>
+        <section id="pipeline-panel" hidden aria-live="polite">
+          <p id="pipeline-status"></p><progress id="pipeline-progress" max="7" value="0" aria-label="已完成步骤"></progress>
+          <div id="pipeline-steps"></div><p id="pipeline-summary"></p><div id="pipeline-task-actions" class="kb-actions"></div>
+          <div id="pipeline-warnings" class="pipeline-warning"></div><div id="pipeline-results"></div>
+          <div id="pipeline-confirm-bar" hidden><p class="pipeline-help">确认后仅处理勾选的新笔记，已入库笔记自动跳过。</p><button id="pipeline-confirm" onclick="confirmPipeline()">确认采集并入库</button></div>
+          <details><summary>查看运行日志</summary><div id="pipeline-log"></div></details>
+        </section>
+        <div class="collection-empty"><div class="note-stack" aria-hidden="true"><div class="mini-note note-back"><span></span><i></i><i></i></div><div class="mini-note note-front"><b>✦</b><span></span><i></i><i></i></div><span class="note-spark">＋</span></div><h3>下一份灵感，从一个关键词开始</h3><p>搜索结果会显示在这里。勾选确认后，自动完成<br class="desktop-break">图片文字识别、摘要整理和分类。</p><span class="empty-footnote">你来选择，知识库来整理。</span></div>
+      </section>
+    </div>
+    <aside class="home-func">
+      <section id="login-panel" class="func-block" aria-label="小红书登录状态">
+        <div class="login-heading"><h3><span class="status-dot" aria-hidden="true"></span>小红书连接</h3><span id="login-badge" data-state="unknown" role="status">尚未检查</span></div>
+        <p id="login-message" aria-live="polite">正在读取登录状态…</p><p id="login-checked"></p>
+        <div class="login-actions"><button id="login-check" class="secondary" onclick="loginAction('check')">检查登录</button><button id="login-open" onclick="openXhsQrLogin()">扫码登录小红书</button><button id="login-finish" onclick="loginAction('finish')" hidden>完成登录并检查</button></div>
+        <details><summary>登录帮助</summary><p>点击“扫码登录小红书”，在弹窗中扫码并在手机确认。成功后自动保存登录、关闭浏览器。遇到安全验证，可点击“在浏览器中验证”。</p><p>也可运行 login_xhs.py：扫码成功后，在 PyCharm 运行窗口按回车保存并关闭登录浏览器。</p></details>
+      </section>
+      <section class="func-block library-search" aria-labelledby="library-search-title">
+        <div class="section-heading"><div class="section-icon library-icon">⌕</div><div><p class="eyebrow">已有内容</p><h2 id="library-search-title">搜索知识库</h2></div></div>
+        <p class="section-description">从已整理的笔记里，找回需要的知识。</p>
+        <label class="sr-only" for="search-query">知识库搜索关键词</label><input id="search-query" placeholder="搜索已入库的内容…" onkeydown="if(event.key==='Enter')doSearch()">
+        <div class="library-search-options"><label class="sr-only" for="search-method">检索方式</label><select id="search-method"><option value="semantic">语义搜索</option><option value="semantic+rerank">语义搜索 + 重排</option><option value="keyword">关键词匹配</option><option value="rrf">混合检索</option><option value="rrf+rerank">混合检索 + 重排</option></select><button onclick="doSearch()">检索</button></div>
+        <div id="search-result"></div><div class="library-empty">支持按关键词或意思查找<br><span>采集入库后，就可以在这里检索。</span></div>
+        <div id="doc-viewer" class="doc-viewer"><span class="doc-back" onclick="closeDoc()">← 返回搜索结果</span><div id="doc-content"></div></div>
+      </section>
+      <div class="workspace-note"><span aria-hidden="true">◇</span><p>内容存储在本地<br><span>切换个人或团队知识库，分别整理与分享。</span></p></div>
+    </aside>
+  </div>
+</div>
+
+
+<!-- Tab: Research reports -->
+<div id="tab-research" class="tab">
+  <div class="research-heading"><div><p class="research-kicker">专题研究工作台</p><h2>从资料到清晰完整的研究报告</h2><p>选取知识库资料，归纳核心发现、观点差异与行动建议。</p></div><span class="research-badge">AI 综合分析 · 报告可导出</span></div>
+  <div class="research-layout">
+    <section class="research-panel">
+      <h3>1 · 确定主题与资料</h3>
+      <label for="research-topic">研究主题</label><input id="research-topic" maxlength="150" placeholder="例如：大模型应用开发的学习路线与实践建议" onkeydown="if(event.key==='Enter')findResearchMaterials()">
+      <div class="research-search-row"><select id="research-method" aria-label="资料检索方式"><option value="rrf">混合检索</option><option value="graph">混合检索 + 图谱扩展</option><option value="keyword">关键词检索</option></select><button id="research-find" onclick="findResearchMaterials()">查找资料</button><button id="research-stop" class="secondary" onclick="stopResearchFinding()" hidden>停止等待</button></div>
+      <p class="research-help">也可在“知识库管理”勾选资料，点击“生成专题报告”。最多选 12 篇；本操作使用已有资料。</p>
+      <p id="research-runtime" class="research-help" role="status"></p><p id="research-selection-status" role="status">查找资料后，在这里确认选用范围。</p><div id="research-materials"></div>
+      <div class="research-generate-row"><span id="research-selected-count">已选 0 篇</span><button id="research-generate" onclick="generateResearchReport()" disabled>确认资料，一键生成</button></div>
+      <p class="research-help">将调用已配置的模型。报告基于选取的资料片段；正文不显示来源编号。生成后请核对内容与建议。</p>
+    </section>
+    <aside class="research-panel research-history-panel"><div class="research-history-head"><h3>历史报告</h3><button class="secondary" onclick="loadResearchHistory()">刷新</button></div><p class="research-help">生成后自动保存，刷新网页可继续查看。最近 50 份。</p><div id="research-history"></div></aside>
+  </div>
+  <section id="research-output" class="research-panel" hidden aria-live="polite"><div class="research-output-head"><div><h3 id="research-result-title"></h3><p id="research-result-meta" class="research-help"></p></div><div id="research-downloads" hidden><button class="secondary" onclick="exportResearchReport('markdown')">导出 Markdown</button><button class="secondary" onclick="exportResearchReport('docx')">导出 Word</button><button class="secondary" onclick="exportResearchReport('json')">导出 JSON</button></div></div><p id="research-job-status" role="status"></p><div id="research-report-body"></div></section>
+</div>
+
+
+<div id="tab-verification" class="tab">
+  <div class="research-heading"><div><p class="research-kicker">证据核验工作台</p><h2>逐条核对结论，保留不同观点</h2><p>从原文寻找支持、反对与适用条件，查看 AI 分析的依据。</p></div><span class="research-badge">结论 · 证据 · 观点对照</span></div>
+  <div class="verification-layout">
+    <main class="verification-main">
+      <section class="research-panel verification-input"><h3 id="verification-title">从问答或专题报告开始</h3><p id="verification-empty" class="research-help">完成 RAG 问答或专题报告后，点击“核验证据与观点”，即可带入原回答和引用片段。</p>
+        <div id="verification-context" hidden><p id="verification-context-meta" class="research-help"></p><details><summary>查看待核验原文与引用</summary><div id="verification-original" class="answer-box"></div></details>
+          <label class="verification-related-label"><input id="verification-related" type="checkbox" checked> 补充检索知识库资料，寻找反对意见与不同适用条件</label>
+          <div class="verification-start-row"><p class="research-help">每次最多提取 8 条主要结论，正常完成需调用模型 2 次。资料不足会明确标记；不会自动重试。</p><button id="verification-start" onclick="startEvidenceCheck()">开始核验</button></div>
+        </div><p id="verification-message" role="status"></p>
+      </section>
+      <section id="verification-results" class="research-panel" hidden><div class="verification-result-head"><h3>核验结果</h3><div id="verification-exports" hidden><button class="secondary" onclick="exportEvidenceCheck('markdown')">导出核验 Markdown</button><button class="secondary" onclick="exportEvidenceCheck('json')">导出核验 JSON</button></div></div>
+        <p id="verification-progress" role="status"></p><div id="verification-result-content"></div>
+      </section>
+    </main>
+    <aside class="research-panel verification-history-panel"><div class="research-history-head"><h3>核验历史</h3><button class="secondary" onclick="loadEvidenceHistory()">刷新</button></div><p class="research-help">保存结论、分析和原文快照。最近 50 次。</p><div id="verification-history"></div></aside>
+  </div>
+</div>
+
+
+<!-- Tab: QA -->
+<div id="tab-qa" class="tab">
+  <div class="research-heading"><div><p class="research-kicker">溯源问答工作台</p><h2>从自己的知识里，找到有据的答案</h2><p>基于已入库资料回答，保留引用片段，支持原文与图片定位。</p></div><span class="research-badge">检索 · 回答 · 查看来源</span></div>
+  <div class="row">
+    <input id="qa-question" aria-label="向知识库提问" placeholder="例如：这些资料有哪些共识与不同观点？" onkeydown="if(event.key==='Enter')doAsk()">
+    <select id="qa-method" aria-label="问答检索方式">
+      <option value="graph">图谱辅助问答（混合检索 + 关联扩展）</option>
+      <option value="semantic">语义搜索 (理解含义，覆盖面广)</option>
+      <option value="semantic+rerank">语义+重排 (需准备重排模型)</option>
+      <option value="keyword">关键词匹配 (速度快，精确匹配)</option>
+      <option value="rrf">混合RRF (双路融合，互补)</option>
+      <option value="rrf+rerank">RRF+重排 (RRF融合后精排，更精准)</option>
+    </select>
+    <button id="qa-submit" onclick="doAsk()">提问</button><button id="qa-stop" class="secondary" onclick="stopQaWaiting()" hidden>停止等待</button>
+  </div>
+  <p id="qa-runtime" class="research-help" role="status"></p><div id="qa-result" aria-live="polite"></div><section class="qa-welcome"><span class="shortcut-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8 8H6l-4 3 2-6a8 8 0 0 1-1-5 8 8 0 0 1 8-8h2a8 8 0 0 1 8 8zM8 11h8m-8 4h5"/></svg></span><h3>每一个答案，都可以追问出处</h3><p>提出问题后，查看回答引用的原文片段。<br>想进一步研究，可以从回答发起证据核验。</p><div class="qa-prompts"><button type="button" onclick="document.getElementById('qa-question').value=this.textContent;document.getElementById('qa-question').focus()">这些资料有哪些共同观点？</button><button type="button" onclick="document.getElementById('qa-question').value=this.textContent;document.getElementById('qa-question').focus()">帮我整理学习路线与实践建议</button><button type="button" onclick="document.getElementById('qa-question').value=this.textContent;document.getElementById('qa-question').focus()">不同资料的建议有哪些差异？</button></div></section>
+</div>
+
+<!-- Tab: Graph -->
+<div id="tab-graph" class="tab">
+  <div id="graph-loading" role="status"><span class="loading">正在准备知识图谱…</span><span>首次加载后将保留当前视图</span><button class="secondary" onclick="retryGraph()">重试加载</button></div>
+  <iframe id="graphFrame" title="知识图谱"></iframe>
+</div>
+
+<!-- Tab: Image Search -->
+<div id="tab-images" class="tab">
+  <div class="research-heading"><div><p class="research-kicker">图片检索工作台</p><h2>用一句描述，找回知识里的图片</h2><p>搜索已入库图片，查看来源笔记，并定位图片中的原文。</p></div><span class="research-badge">内容检索 · 图片原文定位</span></div>
+  <div class="row">
+    <input id="img-query" placeholder="描述你想找的图片..." onkeydown="if(event.key==='Enter')doImgSearch()">
+    <button onclick="doImgSearch()">搜索图片</button>
+  </div>
+  <div id="img-result"></div>
+</div>
+
+
+<div id="tab-tasks" class="tab">
+<p class="page-kicker">采集任务工作台</p>
+  <div class="kb-top"><h2>采集任务</h2><span id="tasks-total"></span></div>
+  <p class="pipeline-help">查看最近 200 次任务，继续确认搜索预览，或重试失败任务。搜索结果必须确认后才会入库。</p>
+  <div class="row">
+    <input id="tasks-query" placeholder="按搜索关键词筛选…" aria-label="筛选任务关键词" onkeydown="if(event.key==='Enter')loadTasks(1)">
+    <select id="tasks-status" aria-label="筛选任务状态" onchange="loadTasks(1)">
+      <option value="">全部状态</option><option value="active">正在运行</option><option value="awaiting_confirmation">等待确认</option><option value="completed">已完成</option><option value="partial">部分完成</option><option value="failed">失败</option><option value="cancelled">已取消</option>
+    </select>
+    <button onclick="loadTasks(1)">查询任务</button><button class="secondary" onclick="loadTasks(tasksPage)">刷新任务</button>
+  </div>
+  <p id="tasks-message" role="status" aria-live="polite"></p>
+  <div id="tasks-list"></div>
+  <div class="kb-pages"><button id="tasks-prev" class="secondary" onclick="loadTasks(tasksPage-1)">上一页</button><span id="tasks-pages"></span><button id="tasks-next" class="secondary" onclick="loadTasks(tasksPage+1)">下一页</button></div>
+</div>
+<dialog id="task-detail" class="kb-dialog" aria-labelledby="task-detail-title">
+  <h2 id="task-detail-title">任务详情</h2><p id="task-detail-summary"></p><p id="task-detail-error" class="error" role="status"></p>
+  <div id="task-detail-actions" class="kb-actions"></div><div id="task-detail-notes"></div>
+  <h3>运行日志</h3><pre id="task-detail-log"></pre>
+  <div class="kb-dialog-footer"><button class="secondary" onclick="document.getElementById('task-detail').close()">关闭</button></div>
+</dialog>
+
+<div id="tab-kb" class="tab">
+<p class="page-kicker">我的知识资产</p>
+  <div class="kb-top"><h2>知识库管理</h2><span id="kb-stats"></span><button id="kb-import-local" onclick="openLocalImport()">＋ 本地资料导入</button></div>
+  <p class="pipeline-help">管理已入库的笔记。编辑、删除和清空会自动更新检索索引与图谱，原数据保存在项目的 output/backups 文件夹。</p>
+  <div class="row">
+    <input id="kb-query" placeholder="搜索标题、摘要、作者或标签…" aria-label="搜索知识库笔记" onkeydown="if(event.key==='Enter')loadKnowledgeBase(1)">
+    <select id="kb-category" aria-label="筛选分类" onchange="loadKnowledgeBase(1)"><option value="">全部分类</option></select>
+    <button onclick="loadKnowledgeBase(1)">查询</button>
+  </div>
+  <div class="kb-filter-row">
+    <label for="kb-favorite-filter">收藏</label><select id="kb-favorite-filter" onchange="loadKnowledgeBase(1)"><option value="all">全部笔记</option><option value="true">只看收藏</option><option value="false">未收藏</option></select>
+    <label for="kb-tag-filter">标签</label><select id="kb-tag-filter" onchange="loadKnowledgeBase(1)"><option value="">全部自定义标签</option></select>
+    <button class="secondary" onclick="resetKbFilters()">重置筛选</button>
+  </div>
+  <div class="kb-toolbar">
+    <label><input id="kb-select-all" type="checkbox" onchange="selectKbPage(this.checked)">选择本页</label>
+    <button id="kb-delete-selected" class="danger" onclick="deleteKbDocuments(Array.from(kbSelected.values()))" disabled>删除所选（0）</button>
+    <button id="kb-research-selected" class="secondary" onclick="useKbForResearch()" disabled>生成专题报告（1–12 篇）</button>
+    <button id="kb-compare-selected" onclick="compareKbSelection()" disabled>对比所选（2–4 篇）</button>
+    <button id="kb-export-selected" class="secondary" onclick="openKbExport()" disabled>导出所选（0）</button>
+    <button id="kb-organize-selected" class="secondary" onclick="openKbOrganization()" disabled>收藏 / 标签（0）</button>
+    <button id="kb-unselect" class="secondary" onclick="clearKbSelection()" disabled>清空选择</button>
+    <span class="kb-notice">支持跨页勾选，最多 100 篇</span>
+    <button id="kb-clear" class="danger" onclick="openClearKnowledgeBase()">清空知识库</button>
+    <button class="secondary" onclick="loadKnowledgeBase(kbPage)">刷新</button>
+  </div>
+  <p id="kb-message" role="status" aria-live="polite"></p>
+  <div id="kb-list"></div>
+  <div class="kb-pages"><button id="kb-prev" class="secondary" onclick="loadKnowledgeBase(kbPage-1)" disabled>上一页</button><span id="kb-pages"></span><button id="kb-next" class="secondary" onclick="loadKnowledgeBase(kbPage+1)" disabled>下一页</button></div>
+</div>
+
+<dialog id="kb-comparison" class="kb-dialog" aria-labelledby="kb-compare-heading">
+  <div class="kb-top"><h2 id="kb-compare-heading">内容对比</h2><button class="secondary" onclick="document.getElementById('kb-comparison').close()">关闭对比</button></div>
+  <p class="pipeline-help">第一篇为基准，黄色标记内容行的差异。行匹配比例只表示文字行一致程度。</p>
+  <div class="kb-actions"><label><input id="kb-differences" type="checkbox" checked onchange="renderKbComparison()"> 突出差异</label><button onclick="openKbExport(kbComparison.documents)">导出这组笔记</button></div>
+  <div id="kb-compare-columns"></div>
+</dialog>
+<dialog id="kb-export-dialog" class="kb-dialog" aria-labelledby="kb-export-heading">
+  <h2 id="kb-export-heading">导出笔记</h2><p id="kb-export-count"></p>
+  <label for="kb-export-format">导出格式</label>
+  <select id="kb-export-format" onchange="updateKbExportFormat()"><option value="markdown">Markdown（ZIP，含文档和图片）</option><option value="json">JSON（完整正文及元数据）</option><option value="csv">CSV（表格，适合 Excel 打开）</option></select>
+  <label id="kb-export-images-label"><input id="kb-export-images" type="checkbox" checked> 包含笔记引用的本地图片</label>
+  <p id="kb-export-description" class="pipeline-help"></p><p id="kb-export-error" class="error" role="status"></p>
+  <div class="kb-dialog-footer"><button id="kb-export-close" class="secondary" onclick="document.getElementById('kb-export-dialog').close()">取消</button><button id="kb-export-download" onclick="downloadKbExport()">下载文件</button></div>
+</dialog>
+
+<dialog id="kb-organize-dialog" class="kb-dialog" aria-labelledby="kb-organize-heading">
+  <h2 id="kb-organize-heading">收藏与标签</h2><p id="kb-organize-count" class="kb-notice"></p>
+  <label for="kb-organize-favorite">收藏状态</label><select id="kb-organize-favorite"><option value="keep">保持不变</option><option value="true">加入收藏</option><option value="false">取消收藏</option></select>
+  <label for="kb-organize-action">自定义标签</label><select id="kb-organize-action" onchange="updateKbTagAction()"><option value="keep">保持不变</option><option value="add">添加标签（保留已有）</option><option value="remove">移除指定标签</option><option value="replace">替换全部自定义标签</option><option value="clear">清空自定义标签</option></select>
+  <div id="kb-tag-input-area"><label for="kb-organize-tags">标签名称</label><input id="kb-organize-tags" placeholder="例如：待学习，面试，项目资料" autocomplete="off" oninput="renderKbTagPreview()"><div id="kb-tag-preview" class="kb-tag-row"></div><p class="pipeline-help">使用逗号或分号分隔。每篇最多 20 个标签，每个最多 30 字。</p><div id="kb-tag-suggestions" class="kb-tag-row" aria-label="已有标签，点击添加"></div></div>
+  <p id="kb-organize-help" class="pipeline-help">只整理自定义标签，保留 AI 自动标签和笔记正文。</p><p id="kb-organize-error" role="status" aria-live="polite"></p>
+  <div class="kb-dialog-footer"><button id="kb-organize-close" class="secondary" onclick="document.getElementById('kb-organize-dialog').close()">取消</button><button id="kb-organize-save" onclick="saveKbOrganization()">保存</button></div>
+</dialog>
+
+<dialog id="kb-reader" class="kb-dialog" aria-labelledby="kb-read-title">
+  <h2 id="kb-read-title"></h2><div id="kb-read-body"></div>
+  <div class="kb-dialog-footer"><button class="secondary" onclick="document.getElementById('kb-reader').close()">关闭</button></div>
+</dialog>
+<dialog id="kb-editor" class="kb-dialog" aria-labelledby="kb-edit-heading">
+  <h2 id="kb-edit-heading">编辑笔记</h2>
+  <p class="pipeline-help">保存后自动更新检索和图谱。正文支持 Markdown，编辑时请保留需要的图片链接。</p>
+  <label for="kb-edit-title">标题</label><input id="kb-edit-title" maxlength="300">
+  <label for="kb-edit-category">分类（可输入新分类）</label><input id="kb-edit-category" list="kb-category-options" maxlength="60"><datalist id="kb-category-options"></datalist>
+  <label for="kb-edit-body">笔记正文</label><textarea id="kb-edit-body"></textarea>
+  <p id="kb-edit-error" role="status"></p>
+  <div class="kb-dialog-footer"><button class="secondary" onclick="closeKbEditor()">取消</button><button id="kb-save" onclick="saveKbDocument()">保存修改</button></div>
+</dialog>
+<dialog id="kb-clear-dialog" class="kb-dialog" aria-labelledby="kb-clear-heading">
+  <h2 id="kb-clear-heading">清空知识库</h2>
+  <p>此操作会清空所有已入库笔记、图片、检索索引及图谱。系统会先备份原数据。</p>
+  <label for="kb-clear-text">请输入“清空知识库”确认</label><input id="kb-clear-text" autocomplete="off" oninput="document.getElementById('kb-clear-confirm').disabled=this.value!=='清空知识库'">
+  <p id="kb-clear-error" role="status"></p>
+  <div class="kb-dialog-footer"><button class="secondary" onclick="if(!kbWorking)document.getElementById('kb-clear-dialog').close()">取消</button><button id="kb-clear-confirm" class="danger" onclick="clearKnowledgeBase()" disabled>备份并清空</button></div>
+</dialog>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <span class="close">&times;</span>
+  <img id="lightbox-img" src="" alt="" onclick="event.stopPropagation()">
+</div>
+
+<script>
+var tasksPage=1,tasksTimer=null,tasksPending=false,tasksSignature='',taskDetailId=null,taskActionPending=false;
+var taskLabels={queued:'等待执行',running:'正在运行',cancelling:'正在取消',awaiting_confirmation:'等待确认',completed:'已完成',partial:'部分完成',failed:'失败',cancelled:'已取消'};
+function tasksVisible(){return document.getElementById('tab-tasks').classList.contains('active')}
+function taskTime(value){return value?new Date(value*1000).toLocaleString('zh-CN',{hour12:false}):'—'}
+function taskSummary(job){
+  var parts=[taskLabels[job.status]||job.status,job.phase==='search'?'搜索预览':'采集入库'];
+  if(['running','queued','cancelling'].includes(job.status)&&job.stage>=0)parts.push(job.stages[job.stage]);
+  if(job.progress&&job.progress.total)parts.push(job.progress.label+' '+job.progress.current+'/'+job.progress.total+' 篇');
+  var stats=job.stats||{};
+  if(stats.found!==undefined)parts.push('找到 '+stats.found+' 篇');
+  if(job.status==='awaiting_confirmation'&&stats.existing!==undefined)parts.push('新笔记 '+stats.new+' 篇，已入库 '+stats.existing+' 篇');
+  if(stats.skipped_existing)parts.push('跳过已入库 '+stats.skipped_existing+' 篇');
+  if(job.selected_ids&&job.selected_ids.length)parts.push('确认 '+job.selected_ids.length+' 篇');
+  if(job.documents_count!==undefined)parts.push('保存 '+job.documents_count+' 篇');
+  else if(job.documents)parts.push('保存 '+job.documents.length+' 篇');
+  return parts.join(' · ');
+}
+function taskButton(parent,label,action,kind){
+  var button=document.createElement('button');button.textContent=label;button.className=kind||'secondary';button.disabled=taskActionPending;
+  button.addEventListener('click',action);parent.appendChild(button);return button;
+}
+function taskActions(parent,job,withDetail){
+  parent.replaceChildren();
+  if(withDetail)taskButton(parent,'查看详情',function(){openTaskDetail(job.id)});
+  if(job.status==='awaiting_confirmation'){
+    if(withDetail)taskButton(parent,'继续确认入库',function(){openTaskOnHome(job.id)});
+    else taskButton(parent,'刷新入库状态',function(){openTaskOnHome(job.id)});
+  }
+  if(job.can_cancel)taskButton(parent,'取消任务',function(){taskAction(job.id,'cancel')},'danger');
+  if(job.can_retry)taskButton(parent,job.retry_hint==='repair'?'修复索引':job.phase==='import'?'重试未入库':'重试搜索',function(){taskAction(job.id,'retry')});
+  if(job.source!=='favorites'&&!['queued','running','cancelling'].includes(job.status))taskButton(parent,'再次搜索',function(){taskAction(job.id,'search')});
+  if(job.status==='cancelling'){
+    var note=document.createElement('span');note.className='pipeline-help';note.textContent='等待当前请求或 OCR 退出，期间不会启动后续处理。';parent.appendChild(note);
+  }else if(job.commit_started&&job.status==='running'){
+    var note=document.createElement('span');note.className='pipeline-help';note.textContent='正在保存并更新索引，完成后可管理已入库笔记。';parent.appendChild(note);
+  }
+}
+async function loadTasks(page){
+  clearTimeout(tasksTimer);
+  if(tasksPending){tasksTimer=setTimeout(function(){if(tasksVisible())loadTasks(page)},500);return}
+  tasksPending=true;
+  try{
+    var data=await requestJson('/api/tasks?query='+encodeURIComponent(document.getElementById('tasks-query').value.trim())+'&status='+encodeURIComponent(document.getElementById('tasks-status').value)+'&page='+page,{},10000);
+    tasksPage=data.page;document.getElementById('tasks-total').textContent='匹配 '+data.total+' 项';
+    document.getElementById('tasks-pages').textContent='第 '+data.page+' / '+data.pages+' 页';
+    document.getElementById('tasks-prev').disabled=data.page<=1;document.getElementById('tasks-next').disabled=data.page>=data.pages;
+    document.getElementById('tasks-message').textContent=data.active_id?'任务正在运行，进度自动更新。':'历史任务已保存，刷新或重启服务后仍可查看。';
+    var signature=JSON.stringify(data);
+    if(signature!==tasksSignature){
+      tasksSignature=signature;var list=document.getElementById('tasks-list');list.replaceChildren();
+      if(!data.items.length){var empty=document.createElement('p');empty.className='kb-empty';empty.textContent='没有匹配的采集任务。';list.appendChild(empty)}
+      data.items.forEach(function(job){
+        var card=document.createElement('article');card.className='card task-card';card.dataset.taskId=job.id;
+        var heading=document.createElement('div');heading.className='task-heading';
+        var title=document.createElement('h3');title.textContent=job.keyword;heading.appendChild(title);
+        var badge=document.createElement('span');badge.className='task-badge';badge.dataset.status=job.status;badge.textContent=taskLabels[job.status]||job.status;heading.appendChild(badge);card.appendChild(heading);
+        var info=document.createElement('p');info.className='meta';info.textContent=taskSummary(job);card.appendChild(info);
+        var date=document.createElement('p');date.className='meta';date.textContent='创建：'+taskTime(job.started_at)+' · 请求 '+(job.requested_count||job.count)+' 篇'+(job.finished_at?' · 结束：'+taskTime(job.finished_at):'');card.appendChild(date);
+        if(job.failure){var failure=document.createElement('p');failure.className='error';failure.textContent=job.failure;card.appendChild(failure)}
+        if(job.parent_id){var source=document.createElement('p');source.className='meta';source.textContent='来自历史任务的重试，原记录已保留。';card.appendChild(source)}
+        var actions=document.createElement('div');actions.className='kb-actions';taskActions(actions,job,true);card.appendChild(actions);list.appendChild(card);
+      });
+    }
+    if(document.getElementById('task-detail').open&&taskDetailId)await updateTaskDetail(taskDetailId);
+  }catch(e){document.getElementById('tasks-message').textContent='读取失败：'+e.message}
+  finally{tasksPending=false;if(tasksVisible())tasksTimer=setTimeout(function(){loadTasks(tasksPage)},2000)}
+}
+async function updateTaskDetail(id){
+  var job=await requestJson('/api/collection?id='+encodeURIComponent(id),{},10000);
+  if(taskDetailId!==id)return;
+  document.getElementById('task-detail-title').textContent=job.keyword+' · '+(taskLabels[job.status]||job.status);
+  document.getElementById('task-detail-summary').textContent=taskSummary(job)+'\n创建：'+taskTime(job.started_at)+(job.finished_at?'\n结束：'+taskTime(job.finished_at):'')+'\n任务编号：'+job.id;
+  document.getElementById('task-detail-error').textContent=[job.failure].concat(job.warnings||[]).filter(Boolean).join('\n');
+  taskActions(document.getElementById('task-detail-actions'),job,false);
+  var notes=document.getElementById('task-detail-notes');notes.replaceChildren();
+  (job.results||[]).forEach(function(note){
+    var p=document.createElement('p');p.className='meta';
+    var saved=(job.documents||[]).some(function(doc){return doc.post_id===note.post_id});
+    var skipped=(job.skipped_documents||[]).some(function(doc){return doc.post_id===note.post_id});
+    p.textContent=(skipped?'已入库，已跳过 · ':note.already_in_kb?'已入库 · ':saved?'本次新增 · ':(job.selected_ids||[]).includes(note.post_id)?'已确认 · ':'搜索预览 · ')+(note.title||'未命名笔记');notes.appendChild(p);
+  });
+  var log=document.getElementById('task-detail-log'),bottom=log.scrollHeight-log.scrollTop-log.clientHeight<25;
+  log.textContent=(job.logs||[]).join('\n');if(bottom)log.scrollTop=log.scrollHeight;
+}
+async function openTaskDetail(id){
+  taskDetailId=id;document.getElementById('task-detail-error').textContent='';
+  try{await updateTaskDetail(id);document.getElementById('task-detail').showModal()}
+  catch(e){document.getElementById('tasks-message').textContent=e.message}
+}
+async function openTaskOnHome(id){
+  try{
+    var job=await requestJson('/api/collection?id='+encodeURIComponent(id),{},10000);
+    clearTimeout(pipelineTimer);pipelineJobId=job.id;pipelineFailures=0;localStorage.setItem('xhs-collection-job',job.id);
+    document.getElementById('pipeline-kw').value=job.keyword;document.getElementById('pipeline-cnt').value=job.requested_count||job.count;
+    document.getElementById('task-detail').close();switchTab('home');showPipeline(job);if(pipelineBusy(job))pollPipeline();
+    document.getElementById('pipeline-panel').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){alert(e.message)}
+}
+async function taskAction(id,operation){
+  if(taskActionPending)return;
+  if(operation==='cancel'&&!confirm('取消这项任务？已入库的文档会保留，尚未入库的笔记将停止处理。'))return;
+  if(operation==='retry'&&!confirm('创建新的尝试？仅处理原来已确认但尚未保存的笔记；若全部已保存，则只修复检索索引与图谱。'))return;
+  taskActionPending=true;
+  try{
+    var job=await requestJson(operation==='cancel'?'/api/tasks/cancel':'/api/tasks/retry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,mode:operation==='search'?'search':'retry'})},15000);
+    if(operation==='cancel'){
+      if(pipelineJobId===id){clearTimeout(pipelineTimer);showPipeline(job);if(pipelineBusy(job))pollPipeline()}
+      if(taskDetailId===id&&document.getElementById('task-detail').open)await updateTaskDetail(id);
+    }else if(job.source==='favorites'){
+      document.getElementById('task-detail').close();await openTaskDetail(job.id);
+    }else{
+      document.getElementById('task-detail').close();await openTaskOnHome(job.id);
+    }
+    tasksSignature='';
+  }catch(e){alert(e.message)}
+  finally{
+    taskActionPending=false;
+    if(currentPipelineJob)taskActions(document.getElementById('pipeline-task-actions'),currentPipelineJob,false);
+    if(tasksVisible())loadTasks(tasksPage);
+  }
+}
+
+var graphStarted=false, graphReady=false, graphCompletedJob=null;
+function ensureGraph(){
+  var frame=document.getElementById('graphFrame');
+  if(!graphStarted){graphStarted=true;frame.src='/webui/graph.html?v=svg-layout-2'}
+  else if(graphReady)frame.contentWindow.postMessage({type:'graph:show'},location.origin);
+}
+function retryGraph(){graphStarted=false;graphReady=false;ensureGraph()}
+function invalidateGraph(){
+  if(graphStarted&&graphReady)document.getElementById('graphFrame').contentWindow.postMessage({type:'graph:invalidate'},location.origin);
+}
+window.addEventListener('message',function(event){
+  var frame=document.getElementById('graphFrame');
+  if(event.origin!==location.origin||event.source!==frame.contentWindow||!['graph:ready','graph:shell'].includes(event.data?.type))return;
+  graphReady=true;frame.classList.add('ready');document.getElementById('graph-loading').hidden=true;
+  if(document.getElementById('tab-graph').classList.contains('active'))frame.contentWindow.postMessage({type:'graph:resize'},location.origin);
+});
+function setCollectionKeyword(keyword){var input=document.getElementById('pipeline-kw');input.value=keyword;input.focus()}
+// Prewarm local assets after the first page paint, without delaying the search form.
+setTimeout(ensureGraph,0);
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='graph')ensureGraph();
+  if(name==='kb')loadKnowledgeBase(1);
+  if(name==='research')loadResearchHistory();
+  if(name==='verification')loadEvidenceHistory();
+  clearTimeout(tasksTimer);
+  if(name==='tasks')loadTasks(tasksPage);
+  document.querySelectorAll('nav button[data-tab]').forEach(b=>{var active=b.dataset.tab===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+}
+
+async function requestJson(url,options,timeoutMs){
+  var controller=new AbortController();
+  var externalSignal=options&&options.signal;
+  var relayAbort=function(){controller.abort()};
+  if(externalSignal){if(externalSignal.aborted)controller.abort();else externalSignal.addEventListener('abort',relayAbort,{once:true})}
+  var timer=setTimeout(function(){controller.abort()},timeoutMs||90000);
+  try{
+    var resp=await fetch(url,Object.assign({},options||{},{signal:controller.signal}));
+    var data=await resp.json();
+    if(!resp.ok||data.error){var error=new Error(data.error||resp.statusText);error.documentId=data.document_id;throw error}
+    return data;
+  }catch(e){
+    if(e.name==='AbortError'){
+      if(externalSignal&&externalSignal.aborted){var stopped=new Error('已停止等待。');stopped.name='AbortError';throw stopped}
+      throw new Error('请求超时，请重试或先选择关键词检索；服务端可能仍在完成上一请求。');
+    }
+    throw e;
+  }finally{clearTimeout(timer);if(externalSignal)externalSignal.removeEventListener('abort',relayAbort)}
+}
+async function api(path,params){
+  var qs=new URLSearchParams(params).toString();
+  return requestJson('/api/'+path+'?'+qs);
+}
+
+var METHOD_LABELS={'keyword':'关键词匹配','semantic':'语义搜索','rrf':'混合RRF','rrf+rerank':'RRF+重排','semantic+rerank':'语义+重排'};
+
+async function doSearch(){
+  var q=document.getElementById('search-query').value.trim();if(!q)return;
+  var method=document.getElementById('search-method').value;
+  var el=document.getElementById('search-result');
+  el.innerHTML='<div class="loading">搜索中...</div>';
+  try{
+    var data=await api('search',{query:q,top_k:10,method:method});
+    var html='<p style="font-size:12px;color:#94a3b8;margin-bottom:12px">搜索方式: '+(METHOD_LABELS[data.method]||data.method)+' · '+data.elapsed_ms+' ms</p>';
+    if(data.notice)html+='<p style="color:#b45309">'+data.notice+'</p>';
+    if(!data.results.length)html+='<p>未找到相关内容。</p>';
+    data.results.forEach(function(r,i){
+      html+='<div class="card"><h4>'+(i+1)+'. '+(r.title||'未知')+
+        ' <span class="score">'+(r.score*100).toFixed(0)+'%</span>'+
+        '<span class="method-tag">'+r.method+'</span></h4>'+
+        '<p>'+(r.content||'').substring(0,200)+'</p>'+
+        '<div class="meta">'+(r.category||'')+' &nbsp;·&nbsp; '+
+        '<a href="#" onclick="event.preventDefault();openDoc(\''+(r.path||'').replace(/\\/g,'/')+'\')">查看文档</a>'+
+        (r.url?' · <a href="'+r.url+'" target="_blank">原文 &nearr;</a>':'')+'</div></div>';
+    });
+    el.innerHTML=html||'<p style="color:#94a3b8;text-align:center;padding:32px">未找到结果</p>';
+  }catch(e){el.innerHTML='<div class="error">搜索失败: '+e.message+'</div>'}
+}
+
+function openLightbox(src){document.getElementById('lightbox-img').src=src;document.getElementById('lightbox').classList.add('show')}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('show')}
+
+async function openDoc(path){
+  var el=document.getElementById('doc-viewer'),content=document.getElementById('doc-content');
+  el.classList.add('show');document.getElementById('search-result').style.display='none';
+  content.innerHTML='<div class="loading">加载文档...</div>';
+  try{
+    var data=await requestJson('/api/doc?path='+encodeURIComponent(path));
+    var html=typeof marked!=='undefined'?marked.parse(data.content):data.content;
+    content.innerHTML='<div class="doc-body">'+html+'</div>';
+  }catch(e){content.innerHTML='<div class="error">加载失败: '+e.message+'</div>'}
+}
+function closeDoc(){document.getElementById('doc-viewer').classList.remove('show');document.getElementById('search-result').style.display=''}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeLightbox();closeDoc()}});
+
+var pipelineJobId=null, pipelineTimer=null, pipelineFailures=0, currentPipelineJob=null;
+function pipelineBusy(job){return job.status==='running'||job.status==='queued'||job.status==='cancelling'||job.status==='awaiting_confirmation'&&!job.finished_at}
+function updateSelection(){
+  var count=document.querySelectorAll('.pipeline-select:checked').length;
+  var button=document.getElementById('pipeline-confirm');
+  button.textContent='确认采集并入库（'+count+' 篇）';button.disabled=count===0;
+}
+function showPipeline(job){
+  currentPipelineJob=job;
+  document.getElementById('pipeline-panel').hidden=false;
+  var running=pipelineBusy(job), preview=job.status==='awaiting_confirmation',stats=job.stats||{};
+  document.getElementById('pipeline-button').disabled=running;
+  document.getElementById('pipeline-button').textContent=running?(job.phase==='search'?'正在搜索…':'正在入库…'):'搜索小红书';
+  var status=document.getElementById('pipeline-status');
+  status.textContent=preview?(stats.new===0?'搜索完成，结果均已入库，无需重复采集':'搜索完成，勾选新笔记后确认入库'):
+    job.status==='completed'?(stats.saved===0&&stats.skipped_existing?'任务完成：所选笔记均已入库，已跳过重复采集':'采集完成，新增 '+(stats.saved||job.documents.length)+' 篇'+(stats.skipped_existing?'，跳过已入库 '+stats.skipped_existing+' 篇':'')):
+    job.status==='partial'?'已入库，请查看下方提示':
+    job.status==='cancelled'?'任务已取消，已保存文档保留':
+    job.status==='cancelling'?'正在取消，等待当前请求或 OCR 退出…':
+    job.status==='failed'?'任务失败：'+job.failure:
+    job.status==='queued'?'任务已提交，正在准备…':job.stages[job.stage]+'…';
+  status.className=job.status==='failed'?'error':job.status==='partial'?'pipeline-warning':'';
+  var steps=document.getElementById('pipeline-steps');steps.replaceChildren();
+  job.stages.forEach(function(name,i){
+    var step=document.createElement('span');
+    step.className='pipeline-step'+(i<job.stage||preview&&i===0||['completed','partial'].includes(job.status)?' done':i===job.stage?' current':'');
+    step.textContent=(i+1)+'. '+name;steps.appendChild(step);
+  });
+  document.getElementById('pipeline-progress').value=['completed','partial'].includes(job.status)?7:preview?1:Math.max(0,job.stage);
+  document.getElementById('pipeline-summary').textContent=stats.scraped?
+    '已抓取 '+stats.scraped+' 篇 · 图片 '+stats.images+' 张 · OCR '+stats.ocr_characters+' 字 · 已保存 '+job.documents.length+' 篇':
+    stats.found?'找到 '+stats.found+' 篇 · 搜索用时 '+(stats.search_seconds<0.01?'不足 0.01':stats.search_seconds)+' 秒 · 尚未入库':'';
+  if(preview){
+    document.getElementById('pipeline-summary').textContent='找到 '+(stats.found||0)+' 篇'+(job.inventory_pending?' · 知识库正在更新，确认时会再次检查入库状态':' · 新笔记 '+stats.new+' 篇 · 已入库 '+stats.existing+' 篇');
+  }else if(stats.skipped_existing){
+    document.getElementById('pipeline-summary').textContent='本次新增 '+(stats.saved||job.documents.length)+' 篇 · 跳过已入库 '+stats.skipped_existing+' 篇';
+  }
+  if(job.progress&&job.progress.total)document.getElementById('pipeline-summary').textContent+=' · '+job.progress.label+' '+job.progress.current+'/'+job.progress.total+' 篇';
+  taskActions(document.getElementById('pipeline-task-actions'),job,false);
+  var tips=document.getElementById('pipeline-warnings');tips.replaceChildren();
+  (job.warnings||[]).forEach(function(message){var p=document.createElement('p');p.textContent=message;tips.appendChild(p)});
+  var cards=document.getElementById('pipeline-results');cards.replaceChildren();
+  var docs=(job.documents||[]).concat(job.skipped_documents||[]), items=!preview&&docs.length?docs:job.results||[];
+  items.forEach(function(item){
+    var card=document.createElement('article');card.className='card pipeline-card';
+    if(preview){
+      var label=document.createElement('label');label.className='pipeline-select-label';
+      var checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!item.already_in_kb;checkbox.disabled=!!item.already_in_kb;
+      checkbox.className='pipeline-select';checkbox.value=item.post_id;checkbox.setAttribute('aria-label','选择 '+(item.title||'笔记'));
+      checkbox.addEventListener('change',updateSelection);label.appendChild(checkbox);
+      label.appendChild(document.createTextNode(item.already_in_kb?'已入库，自动跳过':'选择这篇新笔记'));card.appendChild(label);
+    }
+    var h=document.createElement('h4');h.textContent=item.title||'未命名笔记';card.appendChild(h);
+    var meta=document.createElement('p');meta.className='meta';
+    var previous=item.existing_document||(item.reason==='already_exists'?item:null);
+    meta.textContent=previous?'已入库，自动跳过 · '+previous.category:
+      item.path?'本次新增 · '+item.category+' · OCR '+item.ocr_characters+' 字':
+      preview?'新笔记 · 未入库'+(item.author_name?' · '+item.author_name:''):
+      (job.selected_ids||[]).includes(item.post_id)?'已确认，正在处理':'搜索结果 · 未入库';
+    card.appendChild(meta);
+    if(item.cover_url&&/^https:\/\//.test(item.cover_url)&&preview){
+      var img=document.createElement('img');img.src=item.cover_url;img.alt='笔记封面';img.loading='lazy';img.className='pipeline-cover';
+      img.addEventListener('error',function(){this.remove()});card.appendChild(img);
+    }
+    if(item.summary){var summary=document.createElement('p');summary.textContent=item.summary;card.appendChild(summary)}
+    var actions=document.createElement('div');actions.className='pipeline-actions';
+    var documentPath=previous?previous.path:item.path;
+    if(documentPath){
+      var button=document.createElement('button');button.textContent='查看整理文档';button.className='secondary';
+      button.addEventListener('click',function(){openDoc(documentPath);document.getElementById('doc-viewer').scrollIntoView({behavior:'smooth',block:'start'})});actions.appendChild(button);
+    }
+    if(/^https:\/\/www\.xiaohongshu\.com\//.test(item.url||'')){
+      var link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='查看小红书原文 ↗';actions.appendChild(link);
+    }
+    card.appendChild(actions);cards.appendChild(card);
+  });
+  document.getElementById('pipeline-confirm-bar').hidden=!preview||running;
+  if(preview)updateSelection();
+  var log=document.getElementById('pipeline-log');log.style.display='block';
+  var wasAtBottom=log.scrollHeight-log.scrollTop-log.clientHeight<25;
+  log.textContent=(job.logs||[]).join('\n');if(wasAtBottom)log.scrollTop=log.scrollHeight;
+  if(!running){clearTimeout(pipelineTimer);if(job.documents.length&&graphCompletedJob!==job.id+':'+job.finished_at){graphCompletedJob=job.id+':'+job.finished_at;invalidateGraph()}}
+}
+async function pollPipeline(){
+  if(!pipelineJobId)return;
+  try{
+    var job=await requestJson('/api/collection?id='+encodeURIComponent(pipelineJobId),{},10000);
+    pipelineFailures=0;showPipeline(job);
+    if(pipelineBusy(job))pipelineTimer=setTimeout(pollPipeline,1000);
+  }catch(e){
+    pipelineFailures++;
+    document.getElementById('pipeline-status').textContent='进度连接暂时中断：'+e.message+'。正在重连…';
+    if(pipelineFailures<10)pipelineTimer=setTimeout(pollPipeline,3000);
+    else{document.getElementById('pipeline-status').textContent='无法连接任务，请刷新页面检查服务。';document.getElementById('pipeline-button').disabled=false}
+  }
+}
+async function doPipeline(){
+  if(loginBlocksCollection())return;
+  var kw=document.getElementById('pipeline-kw').value.trim();if(!kw){document.getElementById('pipeline-kw').focus();return}
+  var button=document.getElementById('pipeline-button');if(button.disabled)return;
+  button.disabled=true;clearTimeout(pipelineTimer);
+  document.getElementById('pipeline-panel').hidden=false;
+  document.getElementById('pipeline-confirm-bar').hidden=true;
+  document.getElementById('pipeline-status').textContent='正在搜索小红书…';
+  document.getElementById('pipeline-results').replaceChildren();
+  try{
+    var job=await requestJson('/api/collection',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keyword:kw,count:parseInt(document.getElementById('pipeline-cnt').value)||3})
+    },15000);
+    pipelineJobId=job.id;localStorage.setItem('xhs-collection-job',job.id);pipelineFailures=0;showPipeline(job);pollPipeline();
+  }catch(e){document.getElementById('pipeline-status').textContent='提交失败：'+e.message;button.disabled=false}
+}
+async function confirmPipeline(){
+  if(loginBlocksCollection())return;
+  var button=document.getElementById('pipeline-confirm');if(button.disabled)return;
+  var ids=Array.from(document.querySelectorAll('.pipeline-select:checked')).map(function(input){return input.value});
+  if(!ids.length)return;
+  button.disabled=true;
+  try{
+    var job=await requestJson('/api/collection/confirm',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pipelineJobId,selected_ids:ids})
+    },15000);
+    showPipeline(job);pollPipeline();
+  }catch(e){document.getElementById('pipeline-status').textContent='确认失败：'+e.message;updateSelection()}
+}
+(async function restorePipeline(){
+  var id=localStorage.getItem('xhs-collection-job'),job;
+  try{
+    job=await requestJson('/api/collection'+(id?'?id='+encodeURIComponent(id):''),{},10000);
+  }catch(e){
+    localStorage.removeItem('xhs-collection-job');
+    try{job=await requestJson('/api/collection',{},10000)}catch(ignore){return}
+  }
+  if(job&&job.id&&job.source!=='favorites'){
+    pipelineJobId=job.id;localStorage.setItem('xhs-collection-job',job.id);
+    document.getElementById('pipeline-kw').value=job.keyword;
+    document.getElementById('pipeline-cnt').value=job.count;
+    showPipeline(job);if(pipelineBusy(job))pollPipeline();
+  }
+})();
+
+var loginSnapshot = {}, loginTimer = null, loginRequestPending = false;
+function renderLoginStatus(status){
+  loginSnapshot=status;
+  var labels={unknown:'尚未检查',checking:'检查中',logged_in:'已登录',login_required:'未登录 / 已过期',verification_required:'需要安全验证',logging_in:'正在登录',profile_in_use:'浏览器被占用',busy:'任务运行中',error:'检查失败'};
+  var badge=document.getElementById('login-badge');
+  badge.textContent=labels[status.state]||'尚未检查';
+  badge.dataset.state=status.state||'unknown';
+  document.getElementById('login-message').textContent=status.notice||(status.busy?'当前正在搜索或抓取，请稍后检查登录。':status.message)||'请检查小红书登录状态。';
+  document.getElementById('login-checked').textContent=status.checked_at?'最近检查：'+new Date(status.checked_at).toLocaleString():'';
+  var waiting=loginRequestPending||status.checking||status.busy;
+  var logging=status.state==='logging_in';
+  document.getElementById('login-check').disabled=waiting||logging;
+  document.getElementById('login-open').disabled=waiting||logging||status.state==='profile_in_use';
+  var finish=document.getElementById('login-finish');
+  finish.hidden=!status.can_finish;
+  finish.disabled=waiting;
+}
+async function refreshLoginStatus(){
+  clearTimeout(loginTimer);
+  try{
+    var status=await requestJson('/api/login/status',{},8000);
+    var previousBrowser=loginSnapshot.browser;
+    renderLoginStatus(status);
+    if(previousBrowser==='cli_login'&&status.browser==='idle'&&!status.busy&&!status.checking){
+      await loginAction('check');return;
+    }
+  }catch(e){
+    document.getElementById('login-message').textContent='无法连接网页服务，请确认 PyCharm 的 server.py 正在运行。';
+    document.getElementById('login-badge').textContent='服务未连接';
+    document.getElementById('login-badge').dataset.state='error';
+  }
+  loginTimer=setTimeout(refreshLoginStatus,loginSnapshot.checking?700:5000);
+}
+async function loginAction(action){
+  if(loginRequestPending)return;
+  loginRequestPending=true;
+  renderLoginStatus(loginSnapshot);
+  try{
+    var status=await requestJson('/api/login/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},10000);
+    renderLoginStatus(status);
+  }catch(e){loginSnapshot=Object.assign({},loginSnapshot,{state:'error',checking:false,message:'操作失败：'+e.message});renderLoginStatus(loginSnapshot)}
+  finally{loginRequestPending=false;renderLoginStatus(loginSnapshot);clearTimeout(loginTimer);loginTimer=setTimeout(refreshLoginStatus,700)}
+}
+function loginBlocksCollection(){
+  if(loginSnapshot.checking||['logging_in','profile_in_use'].includes(loginSnapshot.state)){
+    document.getElementById('login-message').textContent=loginSnapshot.message||'请先完成登录或检查。';
+    document.getElementById('login-panel').scrollIntoView({behavior:'smooth',block:'center'});
+    return true;
+  }
+  return false;
+}
+(async function initLoginStatus(){
+  try{
+    var status=await requestJson('/api/login/status',{},8000);renderLoginStatus(status);
+    if(status.state==='unknown'&&!status.busy&&!status.checking)await loginAction('check');
+    else await refreshLoginStatus();
+  }catch(e){await refreshLoginStatus()}
+})();
+
+var kbPage=1,kbData={items:[]},kbSelected=new Map(),kbEditing=null,kbWorking=false,kbLoading=false,kbLoadSequence=0;
+function kbMessage(text,error){var el=document.getElementById('kb-message');el.textContent=text||'';el.className=error?'error':'kb-notice'}
+function kbButton(text,action){var button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=text;button.addEventListener('click',action);return button}
+var kbToolsBusy=false,kbComparison=null,kbExportSelection=[];
+function removeStaleKbSelection(id){
+  if(!id)return;
+  kbSelected.delete(id);document.querySelectorAll('.kb-select').forEach(function(c){if(c.dataset.documentId===id)c.checked=false});
+  updateKbSelection();kbMessage('笔记已更新或删除，已取消旧版本选择，请重新勾选。',true);
+}
+function clearKbSelection(){kbSelected.clear();document.querySelectorAll('.kb-select').forEach(function(c){c.checked=false});updateKbSelection()}
+async function compareKbSelection(){
+  if(kbToolsBusy||kbWorking||kbLoading||kbSelected.size<2||kbSelected.size>4)return;
+  kbToolsBusy=true;updateKbSelection();kbMessage('正在读取所选版本并计算差异…',false);
+  try{
+    kbComparison=await requestJson('/api/kb/compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documents:Array.from(kbSelected.values())})},30000);
+    document.getElementById('kb-differences').checked=true;renderKbComparison();document.getElementById('kb-comparison').showModal();kbMessage('',false);
+  }catch(e){if(e.documentId)removeStaleKbSelection(e.documentId);kbMessage('无法对比：'+e.message,true)}
+  finally{kbToolsBusy=false;updateKbSelection()}
+}
+function renderKbComparison(){
+  if(!kbComparison)return;
+  var columns=document.getElementById('kb-compare-columns');columns.replaceChildren();columns.style.setProperty('--compare-count',kbComparison.documents.length);
+  var showDifferences=document.getElementById('kb-differences').checked;
+  kbComparison.documents.forEach(function(doc,index){
+    var column=document.createElement('article');column.className='kb-compare-column';
+    var heading=document.createElement('h3');heading.textContent=(index===0?'基准 · ':'对比 '+(index+1)+' · ')+doc.title;column.appendChild(heading);
+    var metadata=document.createElement('dl');
+    [['分类',doc.category],['作者',doc.author||'未知作者'],['收藏',doc.favorite?'已收藏':'未收藏'],['自定义标签',(doc.custom_tags||[]).join('、')||'无'],['关键词',Array.isArray(doc.keywords)?doc.keywords.join('、'):String(doc.keywords||'')],['摘要',doc.summary||'无摘要'],['更新时间',new Date(doc.updated_at).toLocaleString()]].forEach(function(pair){
+      var term=document.createElement('dt');term.textContent=pair[0];var value=document.createElement('dd');value.textContent=pair[1];metadata.append(term,value);
+    });column.appendChild(metadata);
+    var measure=document.createElement('p');measure.className='kb-compare-measure';
+    measure.textContent=doc.difference?'内容行匹配 '+doc.difference.line_match_percent+'% · 新增/变更 '+doc.difference.added_lines+' 行 · 基准中移除/变更 '+doc.difference.removed_lines+' 行':'基准笔记：黄色表示与其他笔记存在差异的行。';column.appendChild(measure);
+    var body=document.createElement('div');body.className='kb-compare-body';
+    if(showDifferences){
+      doc.lines.forEach(function(line){
+        var row=document.createElement('div');row.className='kb-diff-line'+(line.changed?' changed':'');
+        var number=document.createElement('span');number.className='kb-line-number';number.textContent=line.number;
+        var text=document.createElement('span');text.textContent=line.text||' ';row.append(number,text);body.appendChild(row);
+      });
+    }else renderKbMarkdown(doc.body,body);
+    column.appendChild(body);columns.appendChild(column);
+  });
+}
+function openKbExport(documents){
+  if(kbToolsBusy||kbWorking||kbLoading)return;
+  var selected=documents||Array.from(kbSelected.values());
+  if(!selected.length||selected.length>100)return;
+  kbExportSelection=selected.map(function(doc){return {id:doc.id,revision:doc.revision}});
+  document.getElementById('kb-export-count').textContent='已选择 '+selected.length+' 篇笔记。';
+  document.getElementById('kb-export-format').value='markdown';document.getElementById('kb-export-images').checked=true;
+  document.getElementById('kb-export-error').textContent='';updateKbExportFormat();document.getElementById('kb-export-dialog').showModal();
+}
+function updateKbExportFormat(){
+  var format=document.getElementById('kb-export-format').value;
+  document.getElementById('kb-export-images-label').hidden=format!=='markdown';
+  document.getElementById('kb-export-description').textContent=format==='markdown'?'解压 ZIP 后打开 INDEX.md。包含完整 Markdown，所选笔记共享的图片只打包一次。':format==='json'?'包含完整 Markdown、正文、摘要、标签和来源等元数据，便于备份或后续处理。':'使用带 BOM 的 UTF-8 编码，保留完整正文、摘要和来源。图片文件仅随 Markdown ZIP 导出。';
+}
+async function downloadKbExport(){
+  if(kbToolsBusy)return;
+  kbToolsBusy=true;updateKbSelection();
+  ['kb-export-download','kb-export-close','kb-export-format','kb-export-images'].forEach(function(id){document.getElementById(id).disabled=true});
+  document.getElementById('kb-export-error').textContent='正在准备下载…';
+  var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},90000);
+  try{
+    var response=await fetch('/api/kb/export',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({documents:kbExportSelection,format:document.getElementById('kb-export-format').value,include_images:document.getElementById('kb-export-images').checked})});
+    if(!response.ok){var data=await response.json();var error=new Error(data.error||'导出失败');error.documentId=data.document_id;throw error}
+    var blob=await response.blob(),match=(response.headers.get('Content-Disposition')||'').match(/filename\*=UTF-8''([^;]+)/i);
+    var name=match?decodeURIComponent(match[1]):'知识库导出';
+    var url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(url)},5000);
+    var missing=parseInt(response.headers.get('X-Export-missing-images')||'0');
+    document.getElementById('kb-export-dialog').close();kbMessage('已下载 '+name+'（'+kbExportSelection.length+' 篇）'+(missing?'；有 '+missing+' 个本地图片链接无法找到，详情见 ZIP 内 README.md。':''),false);
+  }catch(e){if(e.documentId)removeStaleKbSelection(e.documentId);document.getElementById('kb-export-error').textContent=e.name==='AbortError'?'导出超时，请减少选择或取消包含图片后再试。':'导出失败：'+e.message}
+  finally{
+    clearTimeout(timer);kbToolsBusy=false;updateKbSelection();['kb-export-download','kb-export-close','kb-export-format','kb-export-images'].forEach(function(id){document.getElementById(id).disabled=false});
+  }
+}
+document.getElementById('kb-export-dialog').addEventListener('cancel',function(event){if(kbToolsBusy)event.preventDefault()});
+
+var kbOrganizing=[], kbAnnotationBusy=false;
+function customTags(doc){return Array.isArray(doc.custom_tags)?doc.custom_tags:[]}
+function kbTagPill(tag,click){var chip=document.createElement(click?'button':'span');chip.className='kb-tag-pill';chip.textContent=tag;if(click){chip.type='button';chip.addEventListener('click',click)}return chip}
+function filterKbTag(tag){var reader=document.getElementById('kb-reader');if(reader.open)reader.close();document.getElementById('kb-tag-filter').value=tag;loadKnowledgeBase(1)}
+function resetKbFilters(){document.getElementById('kb-query').value='';document.getElementById('kb-category').value='';document.getElementById('kb-favorite-filter').value='all';document.getElementById('kb-tag-filter').value='';loadKnowledgeBase(1)}
+function renderKbAnnotations(container,doc){
+  var row=document.createElement('div');row.className='kb-tag-row';
+  if(doc.favorite&&!container.classList.contains('kb-card')){var badge=document.createElement('span');badge.className='kb-favorite-label';badge.textContent='★ 已收藏';row.appendChild(badge)}
+  customTags(doc).forEach(function(tag){var button=kbTagPill(tag,function(){filterKbTag(tag)});button.title='筛选标签：'+tag;row.appendChild(button)});
+  if(row.childNodes.length)container.appendChild(row);
+}
+function parseKbTagInput(){return document.getElementById('kb-organize-tags').value.split(/[,，;；\n]/).map(value=>value.trim()).filter(Boolean).filter((value,index,all)=>all.findIndex(tag=>tag.toLowerCase()===value.toLowerCase())===index)}
+function renderKbTagPreview(){var box=document.getElementById('kb-tag-preview');box.replaceChildren();parseKbTagInput().forEach(function(tag){box.appendChild(kbTagPill(tag))})}
+function updateKbTagAction(){
+  var action=document.getElementById('kb-organize-action').value;
+  document.getElementById('kb-tag-input-area').hidden=!['add','remove','replace'].includes(action);
+  document.getElementById('kb-organize-help').textContent=action==='replace'?'替换会覆盖所选笔记的全部自定义标签；AI 自动标签保持不变。':action==='clear'?'清空所选笔记的全部自定义标签，收藏状态按上方选择处理。':'只整理自定义标签，保留 AI 自动标签和笔记正文。';
+}
+function openKbOrganization(documents){
+  if(kbWorking||kbToolsBusy||kbLoading)return;
+  var docs=documents||Array.from(kbSelected.values());if(!docs.length)return;
+  kbOrganizing=docs.map(doc=>({id:doc.id,revision:doc.revision,title:doc.title}));
+  document.getElementById('kb-organize-count').textContent='整理 '+docs.length+' 篇笔记'+(docs.length===1&&docs[0].title?' · '+docs[0].title:'');
+  document.getElementById('kb-organize-favorite').value='keep';
+  document.getElementById('kb-organize-action').value=docs.length===1&&Array.isArray(docs[0].custom_tags)?'replace':'add';
+  document.getElementById('kb-organize-tags').value=docs.length===1&&Array.isArray(docs[0].custom_tags)?customTags(docs[0]).join('，'):'';
+  document.getElementById('kb-organize-error').textContent='';renderKbTagPreview();updateKbTagAction();
+  var suggestions=document.getElementById('kb-tag-suggestions');suggestions.replaceChildren();
+  (kbData.tags||[]).forEach(function(item){suggestions.appendChild(kbTagPill(item.name,function(){var tags=parseKbTagInput();if(!tags.some(tag=>tag.toLowerCase()===item.name.toLowerCase()))tags.push(item.name);document.getElementById('kb-organize-tags').value=tags.join('，');renderKbTagPreview()}))});
+  document.getElementById('kb-organize-dialog').showModal();
+}
+function setKbOrganizationBusy(busy){
+  kbWorking=busy;kbAnnotationBusy=busy;updateKbSelection();
+  ['kb-organize-save','kb-organize-close','kb-organize-favorite','kb-organize-action','kb-organize-tags'].forEach(id=>document.getElementById(id).disabled=busy);
+  document.querySelectorAll('.kb-favorite-button').forEach(button=>button.disabled=busy);
+}
+async function sendKbOrganization(documents,changes){
+  var result=await requestJson('/api/kb/organize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({documents:documents},changes))},30000);
+  (result.documents||[]).forEach(function(doc){if(kbSelected.has(doc.id))kbSelected.set(doc.id,{id:doc.id,revision:doc.revision,title:doc.title})});
+  // Open comparisons represent earlier revisions; fresh comparisons use the returned selection revisions.
+  kbMessage(result.message,false);return result;
+}
+async function toggleKbFavorite(doc){
+  if(kbWorking||kbToolsBusy||kbLoading)return;setKbOrganizationBusy(true);
+  try{await sendKbOrganization([{id:doc.id,revision:doc.revision}],{favorite:!doc.favorite});kbWorking=false;await loadKnowledgeBase(kbPage)}
+  catch(error){if(error.documentId)removeStaleKbSelection(error.documentId);kbMessage('收藏更新失败：'+error.message,true)}
+  finally{setKbOrganizationBusy(false)}
+}
+async function saveKbOrganization(){
+  if(kbWorking)return;
+  var action=document.getElementById('kb-organize-action').value,favorite=document.getElementById('kb-organize-favorite').value,changes={tag_action:action};
+  if(favorite!=='keep')changes.favorite=favorite==='true';
+  if(['add','remove','replace'].includes(action))changes.tags=parseKbTagInput();
+  if(favorite==='keep'&&action==='keep'){document.getElementById('kb-organize-error').textContent='请选择收藏或标签操作。';return}
+  if(['add','remove'].includes(action)&&!changes.tags.length){document.getElementById('kb-organize-error').textContent='请至少输入一个标签。';return}
+  if(changes.tags&&(changes.tags.length>20||changes.tags.some(tag=>tag.length>30))){document.getElementById('kb-organize-error').textContent='最多 20 个标签，每个最多 30 字。';return}
+  if(['replace','clear'].includes(action)&&kbOrganizing.length>1&&!confirm('将'+(action==='clear'?'清空':'替换')+'这 '+kbOrganizing.length+' 篇笔记的自定义标签，确定继续吗？'))return;
+  setKbOrganizationBusy(true);document.getElementById('kb-organize-error').textContent='正在保存…';
+  try{await sendKbOrganization(kbOrganizing,changes);document.getElementById('kb-organize-dialog').close();kbWorking=false;await loadKnowledgeBase(kbPage)}
+  catch(error){if(error.documentId)removeStaleKbSelection(error.documentId);document.getElementById('kb-organize-error').textContent='保存失败：'+error.message}
+  finally{setKbOrganizationBusy(false)}
+}
+document.getElementById('kb-organize-dialog').addEventListener('cancel',function(event){if(kbAnnotationBusy)event.preventDefault()});
+
+function updateKbSelection(){
+  ['kb-query','kb-category','kb-favorite-filter','kb-tag-filter'].forEach(id=>document.getElementById(id).disabled=kbWorking||kbLoading);
+  document.getElementById('kb-prev').disabled=kbWorking||kbLoading||!kbData.page||kbData.page<=1;
+  document.getElementById('kb-next').disabled=kbWorking||kbLoading||!kbData.pages||kbData.page>=kbData.pages;
+  document.getElementById('kb-organize-selected').disabled=kbWorking||kbLoading||kbToolsBusy||!kbSelected.size;
+  document.getElementById('kb-organize-selected').textContent='收藏 / 标签（'+kbSelected.size+'）';
+  document.getElementById('kb-delete-selected').textContent='删除所选（'+kbSelected.size+'）';
+  document.getElementById('kb-delete-selected').disabled=kbWorking||kbLoading||!kbSelected.size;
+  document.getElementById('kb-research-selected').disabled=kbWorking||kbLoading||kbToolsBusy||(typeof researchBusy!=='undefined'&&researchBusy)||!kbSelected.size||kbSelected.size>12;
+  document.getElementById('kb-compare-selected').disabled=kbWorking||kbLoading||kbToolsBusy||kbSelected.size<2||kbSelected.size>4;
+  document.getElementById('kb-export-selected').disabled=kbWorking||kbLoading||kbToolsBusy||!kbSelected.size;
+  document.getElementById('kb-export-selected').textContent='导出所选（'+kbSelected.size+'）';
+  document.getElementById('kb-unselect').disabled=kbWorking||kbLoading||kbToolsBusy||!kbSelected.size;
+  var checks=Array.from(document.querySelectorAll('.kb-select'));
+  document.getElementById('kb-select-all').checked=checks.length>0&&checks.every(c=>c.checked);
+  document.getElementById('kb-select-all').indeterminate=checks.some(c=>c.checked)&&!checks.every(c=>c.checked);
+}
+async function loadKnowledgeBase(page){
+  if(kbWorking||kbLoading)return;
+  var loadSequence=++kbLoadSequence;kbLoading=true;kbPage=page||1;updateKbSelection();
+  var list=document.getElementById('kb-list');list.replaceChildren();
+  var loading=document.createElement('p');loading.className='loading';loading.textContent='加载笔记…';list.appendChild(loading);
+  try{
+    var category=document.getElementById('kb-category').value;
+    var incomingKbData=await api('kb',{query:document.getElementById('kb-query').value.trim(),category:category,page:kbPage,favorite:document.getElementById('kb-favorite-filter').value,tag:document.getElementById('kb-tag-filter').value});
+    if(loadSequence!==kbLoadSequence)return;kbData=incomingKbData;
+    kbPage=kbData.page;
+    document.getElementById('kb-stats').textContent='共 '+kbData.stats.documents+' 篇笔记 · '+kbData.stats.categories+' 个分类 · '+(kbData.stats.favorites||0)+' 篇收藏';
+    var tagFilter=document.getElementById('kb-tag-filter'),chosenTag=tagFilter.value;tagFilter.replaceChildren(new Option('全部自定义标签',''));
+    (kbData.tags||[]).forEach(function(item){tagFilter.add(new Option(item.name+'（'+item.count+'）',item.name))});tagFilter.value=chosenTag;
+    if(tagFilter.selectedIndex<0){tagFilter.value='';if(chosenTag){kbLoading=false;await loadKnowledgeBase(1);return}}
+    var select=document.getElementById('kb-category');select.replaceChildren(new Option('全部分类',''));
+    kbData.categories.forEach(function(c){select.add(new Option(c,c))});select.value=category;
+    if(select.selectedIndex<0){select.value='';if(category){kbLoading=false;await loadKnowledgeBase(1);return}}
+    var choices=document.getElementById('kb-category-options');choices.replaceChildren();
+    kbData.categories.forEach(function(c){var option=document.createElement('option');option.value=c;choices.appendChild(option)});
+    list.replaceChildren();
+    if(!kbData.items.length){var empty=document.createElement('p');empty.className='kb-empty';empty.textContent=kbData.stats.documents?'没有匹配的笔记，请调整关键词、分类、收藏或标签筛选。':'知识库为空。可以导入本地资料，或在主页搜索并确认采集入库。';list.appendChild(empty)}
+    var staleSelections=0;
+    kbData.items.forEach(function(doc){
+      if(kbSelected.has(doc.id)&&kbSelected.get(doc.id).revision!==doc.revision){kbSelected.delete(doc.id);staleSelections++}
+      var card=document.createElement('article');card.className='card kb-card';
+      var heading=document.createElement('div');heading.className='kb-card-heading';
+      var check=document.createElement('input');check.type='checkbox';check.className='kb-select';check.setAttribute('aria-label','选择笔记：'+doc.title);
+      check.dataset.documentId=doc.id;check.checked=kbSelected.has(doc.id);
+      check.addEventListener('change',function(){
+        if(check.checked&&kbSelected.size>=100&&!kbSelected.has(doc.id)){check.checked=false;kbMessage('最多选择 100 篇，请分批导出。',true);updateKbSelection();return}
+        if(check.checked)kbSelected.set(doc.id,{id:doc.id,revision:doc.revision,title:doc.title});else kbSelected.delete(doc.id);updateKbSelection();
+      });
+      var title=document.createElement('h3');title.textContent=doc.title;heading.append(check,title);
+      var favoriteButton=kbButton(doc.favorite?'★ 已收藏':'☆ 收藏',function(){toggleKbFavorite(doc)});favoriteButton.classList.add('kb-favorite-button');favoriteButton.classList.toggle('is-favorite',!!doc.favorite);favoriteButton.setAttribute('aria-pressed',String(!!doc.favorite));favoriteButton.setAttribute('aria-label',(doc.favorite?'取消收藏：':'收藏：')+doc.title);heading.appendChild(favoriteButton);card.appendChild(heading);renderKbAnnotations(card,doc);
+      var meta=document.createElement('p');meta.className='meta';meta.textContent=doc.category+' · '+(doc.author||'未知作者')+' · 更新于 '+new Date(doc.updated_at).toLocaleString();card.appendChild(meta);
+      var summary=document.createElement('p');summary.textContent=doc.summary;card.appendChild(summary);
+      var actions=document.createElement('div');actions.className='kb-actions';
+      actions.append(kbButton('标签',function(){openKbOrganization([doc])}),kbButton('查看',function(){openKbDocument(doc.id,false)}),kbButton('编辑',function(){openKbDocument(doc.id,true)}),kbButton('删除',function(){deleteKbDocuments([{id:doc.id,revision:doc.revision}])}));
+      if(doc.source_type==='local'){meta.textContent=doc.category+' · 本地 '+(doc.source_format||'资料')+' · '+doc.source_name;actions.appendChild(localOriginalLink(doc))}
+      if(/^https?:\/\//i.test(doc.url)){var source=document.createElement('a');source.href=doc.url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='原文 ↗';actions.appendChild(source)}
+      card.appendChild(actions);list.appendChild(card);
+    });
+    document.getElementById('kb-pages').textContent='第 '+kbData.page+' / '+kbData.pages+' 页 · 匹配 '+kbData.total+' 篇';
+    document.getElementById('kb-prev').disabled=kbData.page<=1;
+    document.getElementById('kb-next').disabled=kbData.page>=kbData.pages;
+    document.getElementById('kb-clear').disabled=kbWorking||!kbData.stats.documents;
+    updateKbSelection();
+    if(staleSelections)kbMessage(staleSelections+' 篇笔记已更新，已取消旧版本选择，请重新勾选。',true);
+  }catch(e){if(loadSequence===kbLoadSequence){list.replaceChildren();kbMessage('加载失败：'+e.message,true)}}
+  finally{if(loadSequence===kbLoadSequence){kbLoading=false;updateKbSelection()}}
+}
+function selectKbPage(checked){document.querySelectorAll('.kb-select').forEach(function(c){if(c.checked!==checked){c.checked=checked;c.dispatchEvent(new Event('change'))}})}
+function renderKbMarkdown(body,target){
+  var box=target||document.getElementById('kb-read-body');box.replaceChildren();
+  if(typeof marked==='undefined'){var pre=document.createElement('pre');pre.textContent=body;box.appendChild(pre);return}
+  var template=document.createElement('template');template.innerHTML=marked.parse(body);
+  template.content.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button').forEach(function(el){el.remove()});
+  var safeTags=new Set(['P','BR','STRONG','EM','DEL','UL','OL','LI','H1','H2','H3','H4','H5','H6','PRE','CODE','BLOCKQUOTE','HR','TABLE','THEAD','TBODY','TR','TH','TD','A','IMG']);
+  template.content.querySelectorAll('*').forEach(function(el){
+    if(!safeTags.has(el.tagName)){el.replaceWith(document.createTextNode(el.textContent));return}
+    Array.from(el.attributes).forEach(function(a){if(!['href','src','alt','title'].includes(a.name))el.removeAttribute(a.name)});
+    ['href','src'].forEach(function(attr){
+      var value=el.getAttribute(attr);if(!value)return;
+      try{var parsed=new URL(value,location.href);if(!['http:','https:',...(attr==='href'?['mailto:']:[])].includes(parsed.protocol))el.removeAttribute(attr)}catch(e){el.removeAttribute(attr)}
+    });
+    if(el.tagName==='IMG'){var src=el.getAttribute('src')||'';if(!/^https?:/i.test(src)&&src.includes('/images/'))el.src='/images/'+src.split('/images/').pop()}
+    if(el.tagName==='A'){el.rel='noopener noreferrer';el.target='_blank'}
+  });
+  box.appendChild(template.content);
+}
+async function openKbDocument(id,editing){
+  try{
+    var doc=await api('kb/document',{id:id});
+    if(editing){
+      kbEditing=doc;document.getElementById('kb-edit-title').value=doc.title;document.getElementById('kb-edit-category').value=doc.category;
+      document.getElementById('kb-edit-body').value=doc.body;document.getElementById('kb-edit-error').textContent='';document.getElementById('kb-editor').showModal();
+    }else{
+      document.getElementById('kb-read-title').textContent=doc.title;renderKbMarkdown(doc.body);var annotations=document.createElement('div');annotations.className='kb-read-annotations';renderKbAnnotations(annotations,doc);if(doc.source_type==='local'){annotations.appendChild(localOriginalLink(doc));var origin=document.createElement('p');origin.className='meta';origin.textContent='本地资料 · '+doc.source_name;annotations.appendChild(origin)}document.getElementById('kb-read-body').prepend(annotations);attachImageSourceLinks(document.getElementById('kb-read-body'),doc);document.getElementById('kb-reader').showModal();
+    }
+  }catch(e){kbMessage('无法打开笔记：'+e.message,true)}
+}
+function closeKbEditor(){
+  if(kbWorking)return;
+  if(kbEditing&&(document.getElementById('kb-edit-title').value!==kbEditing.title||document.getElementById('kb-edit-category').value!==kbEditing.category||document.getElementById('kb-edit-body').value!==kbEditing.body)&&!confirm('有尚未保存的修改，确定放弃吗？'))return;
+  document.getElementById('kb-editor').close();kbEditing=null;
+}
+function refreshKbDependents(){
+  invalidateGraph();
+  document.getElementById('doc-viewer').classList.remove('show');document.getElementById('search-result').replaceChildren();document.getElementById('qa-result').replaceChildren();document.getElementById('img-result').replaceChildren();
+}
+async function saveKbDocument(){
+  if(kbWorking||!kbEditing)return;
+  kbWorking=true;document.getElementById('kb-save').disabled=true;document.getElementById('kb-edit-error').textContent='正在保存并更新检索索引…';
+  try{
+    var result=await requestJson('/api/kb/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:kbEditing.id,revision:kbEditing.revision,title:document.getElementById('kb-edit-title').value,category:document.getElementById('kb-edit-category').value,body:document.getElementById('kb-edit-body').value})},90000);
+    kbSelected.delete(kbEditing.id);document.getElementById('kb-editor').close();kbEditing=null;refreshKbDependents();kbMessage(result.message,false);
+    kbWorking=false;await loadKnowledgeBase(kbPage);
+  }catch(e){document.getElementById('kb-edit-error').textContent='保存失败：'+e.message}
+  finally{kbWorking=false;document.getElementById('kb-save').disabled=false}
+}
+async function deleteKbDocuments(documents){
+  if(kbWorking||!documents.length)return;
+  if(!confirm('确定删除这 '+documents.length+' 篇笔记吗？会同步删除关联检索索引，并提前备份原数据。'))return;
+  kbWorking=true;updateKbSelection();kbMessage('正在备份并删除…',false);
+  try{
+    var result=await requestJson('/api/kb/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({documents:documents})},90000);
+    documents.forEach(function(doc){kbSelected.delete(doc.id)});refreshKbDependents();kbMessage(result.message,false);kbWorking=false;await loadKnowledgeBase(kbPage);
+  }catch(e){kbMessage('删除失败：'+e.message,true)}
+  finally{kbWorking=false;updateKbSelection()}
+}
+function openClearKnowledgeBase(){document.getElementById('kb-clear-text').value='';document.getElementById('kb-clear-confirm').disabled=true;document.getElementById('kb-clear-error').textContent='';document.getElementById('kb-clear-dialog').showModal()}
+async function clearKnowledgeBase(){
+  if(kbWorking||document.getElementById('kb-clear-text').value!=='清空知识库')return;
+  kbWorking=true;document.getElementById('kb-clear-confirm').disabled=true;document.getElementById('kb-clear-error').textContent='正在备份并清空…';
+  try{
+    var result=await requestJson('/api/kb/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmation:'清空知识库'})},90000);
+    document.getElementById('kb-clear-dialog').close();kbSelected.clear();refreshKbDependents();kbMessage(result.message,false);kbWorking=false;await loadKnowledgeBase(1);
+  }catch(e){document.getElementById('kb-clear-error').textContent='清空失败：'+e.message}
+  finally{kbWorking=false;document.getElementById('kb-clear-confirm').disabled=document.getElementById('kb-clear-text').value!=='清空知识库'}
+}
+document.getElementById('kb-editor').addEventListener('cancel',function(event){event.preventDefault();closeKbEditor()});
+document.getElementById('kb-clear-dialog').addEventListener('cancel',function(event){if(kbWorking)event.preventDefault()});
+
+</script>
+<script src="/webui/qa_sources.js?v=5"></script>
+<script src="/webui/retrieval_ui.js?v=1"></script>
+<script src="/webui/image_sources.js?v=1"></script>
+<script src="/webui/local_import.js?v=1"></script>
+<script src="/webui/research.js?v=3"></script>
+<script src="/webui/evidence_checks.js?v=1"></script>
+<script src="/webui/qr_login.js?v=1"></script>
+<script src="/webui/voice_interview.js?v=1"></script>
+<script src="/webui/ai_studio.js?v=4"></script>
+<script src="/webui/learning_cards.js?v=2"></script>
+<script src="/webui/growth_tools.js?v=2"></script>
+<script src="/webui/evaluation_ui.js?v=1"></script>
+<script src="/webui/navigation.js?v=3"></script>
+<script src="/webui/favorites_sync.js?v=1"></script>
+</body>
+</html>

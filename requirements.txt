@@ -1,0 +1,42 @@
+# Python 3.10, Windows CPU environment
+PyYAML>=6,<7
+python-dotenv>=1,<2
+httpx>=0.27,<1
+openai>=1.60,<3
+playwright>=1.49,<2
+chromadb>=1.0,<2
+jieba>=0.42.1,<1
+modelscope>=1.22,<2
+sentence-transformers==3.4.1
+transformers==4.48.3
+torch==2.5.1
+numpy==1.26.4
+Pillow>=10,<12
+neo4j>=5,<6
+mcp>=1.6,<2
+pytest>=8,<9
+# The existing source uses PaddleOCR 2.x APIs.
+paddlepaddle==2.6.2
+paddleocr==2.10.0
+# Transitive constraints for Paddle 2.6 / NumPy 1.x compatibility.
+albumentations==1.3.1
+albucore==0.0.13
+opencv-python==4.10.0.84
+opencv-contrib-python==4.10.0.84
+opencv-python-headless==4.10.0.84
+protobuf==3.20.2
+opentelemetry-api==1.27.0
+opentelemetry-sdk==1.27.0
+opentelemetry-exporter-otlp-proto-grpc==1.27.0
+googleapis-common-protos==1.63.2
+
+# Local PDF / Word text import
+pypdf>=6,<7
+python-docx>=1.2,<2
+
+# Aliyun PNVS SMS OTP and optional ECS instance-role credentials
+alibabacloud_dypnsapi20170525==2.0.0
+alibabacloud_credentials==1.0.12
+
+# Local microphone transcription (CPU; pinned model via deploy/setup_voice.py)
+sherpa-onnx==1.13.8

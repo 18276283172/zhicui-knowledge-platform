@@ -1,0 +1,28 @@
+[Unit]
+Description=Zhicui AI knowledge platform
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zhicui
+Group=zhicui
+WorkingDirectory=/opt/zhicui
+EnvironmentFile=/etc/zhicui/zhicui.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
+ExecStart=/opt/zhicui/.venv/bin/python -u -m webui.server --port 8080
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=60
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/zhicui/output /var/lib/zhicui
+
+[Install]
+WantedBy=multi-user.target
